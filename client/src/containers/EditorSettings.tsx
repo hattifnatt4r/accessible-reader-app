@@ -98,6 +98,18 @@ export const EditorSettings = observer((props : { children: React.ReactNode, cla
             ]}
           />
 
+          <FormFieldOptions
+            form={form}
+            name="globalNarrateRate"
+            title="Narrate Speed (global)"
+            onChange={setValue}
+            options={[
+              { v: '50', l: '50%' },
+              { v: '75', l: '75%' },
+              { v: '100', l: '100%' },
+            ]}
+          />
+
         </ModalBody>
       </Modal>
     </>

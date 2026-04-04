@@ -13,12 +13,14 @@ import { ImagePreview } from '../components/ImagePreview';
 import { NavBackButton, NavChatPerson, NavModal } from '../components/Nav';
 import { PageButton, PageControls } from '../components/PageControls';
 import { FileviewSettings } from './FileviewSettings';
+import { Editor } from './Editor';
 import './ChatView.css';
 
 
 export const ChatView = observer(() => {
   const { fileID } = useParams();
   const [file, setFile] = useState<ReaderFileType | null>(null);
+  const [otherPerson, setOtherPerson] = useState<UserInfoType | null>(null);
   const [entries, setEntries] = useState<EntryType[]>([]);
   const [message, setMessage] = useState('');
   const [selectedEntryId, setSelectedEntryId] = useState<number | null>(null);
@@ -35,10 +37,13 @@ export const ChatView = observer(() => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
+  const [showTextInput, setShowTextInput] = useState(false);
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const [imagePreviews, setImagePreviews] = useState<{ file: File; url: string }[]>([]);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const lastEntryIdRef = useRef<number>(0);
   const appStore = window.app;
   const currentUserId = appStore.userInfo.id;
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -50,6 +55,22 @@ export const ChatView = observer(() => {
   const narrateSupported = getNarrateSupported();
 
   useEffect(() => { loadData(); }, []);
+
+  useEffect(() => {
+    if (showEditor) return;
+    const pollRef = setInterval(async () => {
+      const afterId = lastEntryIdRef.current;
+      const entryRes = await post('entry_list', { file_id: Number(fileID), after_id: afterId });
+      if (entryRes.status === 'success') {
+        const newEntries: EntryType[] = entryRes.value || [];
+        if (newEntries.length) {
+          lastEntryIdRef.current = newEntries[newEntries.length - 1].id;
+          setEntries(prev => [...prev, ...newEntries]);
+        }
+      }
+    }, 10000);
+    return () => clearInterval(pollRef);
+  }, [showEditor]);
 
   useEffect(() => {
     entries.forEach(e => {
@@ -66,9 +87,29 @@ export const ChatView = observer(() => {
 
   const loadData = async () => {
     const fileRes = await post('file', { id: Number(fileID) });
-    if (fileRes.value?.length) setFile(fileRes.value[0]);
+    const fileData = fileRes.value?.[0];
+    if (fileData) {
+      setFile(fileData);
+      const otherPersonId = fileData.person_1 === appStore.userInfo.id ? fileData.person_2 : fileData.person_1;
+      console.log('other person:', otherPersonId, fileData);
+      if (otherPersonId) {
+        const personRes = await post('person_by_id', { id: otherPersonId });
+        if (personRes.status === 'success') {
+          const person = personRes.value;
+          if (person.image_url) {
+            const urlRes = await post('image_url', { key: person.image_url });
+            person.image_url = urlRes.value?.[0]?.url || null;
+          }
+          setOtherPerson(person);
+        }
+      }
+    }
     const entryRes = await post('entry_list', { file_id: Number(fileID) });
-    if (entryRes.status === 'success') setEntries(entryRes.value || []);
+    if (entryRes.status === 'success') {
+      const loaded: EntryType[] = entryRes.value || [];
+      setEntries(loaded);
+      if (loaded.length) lastEntryIdRef.current = loaded[loaded.length - 1].id;
+    }
   };
 
   const getAudioKey = (content: string) => {
@@ -115,9 +156,41 @@ export const ChatView = observer(() => {
     setImagePreviews([]);
   };
 
+  const compressToUnder1MB = (file: File): Promise<File> => {
+    return new Promise((resolve) => {
+      const MAX = 1024 * 1024;
+      if (file.size <= MAX) { resolve(file); return; }
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const scale = Math.min(1, Math.sqrt(MAX / file.size));
+        const width = Math.round(img.width * scale);
+        const height = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d')!.drawImage(img, 0, 0, width, height);
+        const tryBlob = (q: number) => {
+          canvas.toBlob((blob) => {
+            if (!blob) { resolve(file); return; }
+            if (blob.size <= MAX || q <= 0.3) {
+              resolve(new File([blob], file.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' }));
+            } else {
+              tryBlob(q - 0.1);
+            }
+          }, 'image/jpeg', q);
+        };
+        tryBlob(0.85);
+      };
+      img.src = url;
+    });
+  };
+
   const handleImageSend = async (files: File[]) => {
     const apiUrl = (window as any).apiConfig?.apiUrl || '';
-    for (const file of files) {
+    for (const rawFile of files) {
+      const file = await compressToUnder1MB(rawFile);
       const formData = new FormData();
       formData.append('file', file);
       let data: any;
@@ -337,10 +410,18 @@ export const ChatView = observer(() => {
     loadData();
   };
 
+  const handleEditorSend = async (text: string) => {
+    if (!text.trim()) return;
+    await post('entry_add', { file_id: Number(fileID), content: text.trim() });
+    setShowEditor(false);
+    loadData();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
+      setShowTextInput(false);
     }
   };
 
@@ -349,20 +430,19 @@ export const ChatView = observer(() => {
     return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
 
-  const person2 : UserInfoType = { image_url: '', login_name: 'test', id: 1, email: 'test@email.com', fullname: 'Full Name' };
 
   return (
     <div className={'chatview page-w-controls fview_' + (appStore.userSettings.readerFontSize || '100')}>
       <div className="chatview__main">
-        <div className="chatview__header">{file?.title || ''}</div>
 
         <div className="chatview__messages">
+          <div className="chatview__header">{[otherPerson?.fullname || otherPerson?.login_name, file?.title].filter(Boolean).join(' — ')}</div>
           {entries.map((entry) => {
             const isOwn = entry.person_id === currentUserId;
             const isSelected = entry.id === selectedEntryId;
             return (
               <div key={entry.id} className={'chatview__msg-wrap' + (isOwn ? ' chatview__msg-wrap_right' : ' chatview__msg-wrap_left')}>
-                <div className="chatview__msg-time">{formatTime(entry.created_at)}</div>
+                {/* <div className="chatview__msg-time">{formatTime(entry.created_at)}</div> */}
                 <div className="chatview__msg-row">
                   <div
                     className={'chatview__circle' + (isSelected ? ' chatview__circle_selected' : '')}
@@ -403,17 +483,7 @@ export const ChatView = observer(() => {
             );
           })}
           <div ref={bottomRef} />
-        </div>
 
-        <div className="chatview__input-bar">
-          <textarea
-            className="chatview__input"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Type a message..."
-            rows={2}
-          />
           <input
             ref={imageInputRef}
             type="file"
@@ -422,15 +492,10 @@ export const ChatView = observer(() => {
             style={{ display: 'none' }}
             onChange={handleImageChange}
           />
-          <button className="button chatview__mic" onClick={() => imageInputRef.current?.click()}>
-            <Icon name="image" />
-          </button>
-          <button className="button chatview__mic" onClick={openRecordingModal}>
-            <Icon name="mic" />
-          </button>
-          <button className="button" onClick={handleSend}>Send</button>
         </div>
-      </div>
+        </div>
+
+        
 
       {imagePreviews.length > 0 && (
         <ImagePreview
@@ -439,6 +504,30 @@ export const ChatView = observer(() => {
           onCancel={handleImageCancel}
           onSend={handleImageSend}
         />
+      )}
+
+      {showTextInput && (
+        <div className="rec-modal__overlay">
+          <div className="rec-modal">
+            <textarea
+              className="chatview__input chatview__text-popup-input"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Type a message..."
+              rows={4}
+              autoFocus
+            />
+            <div className="rec-modal__actions">
+              <button className="button button_secondary" onClick={() => { setShowTextInput(false); setMessage(''); }}>
+                Cancel
+              </button>
+              <button className="button" onClick={() => { handleSend(); setShowTextInput(false); }} disabled={!message.trim()}>
+                Send
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {showRecordingModal && (
@@ -472,14 +561,12 @@ export const ChatView = observer(() => {
       )}
 
       <PageControls>
-        <NavChatPerson person={person2} />
+        <NavChatPerson person={otherPerson} title={file?.title || ''} />
         <NavBackButton />
         <FileviewSettings viewerMode="view" onModeChange={() => {}} canEdit={false} />
-        <NavModal />
-        <PageButton empty />
-        <PageButton empty />
+        
 
-        {isSpeaking && <PageButton onClick={narratePause} iconSvgname="pause" />}
+        {/* isSpeaking && <PageButton onClick={narratePause} iconSvgname="pause" /> */}
 
         <PageButton onClick={cycleSelectionType} className="fview__btn-select">
           <div className="icon-mask page-button__svg">
@@ -493,13 +580,24 @@ export const ChatView = observer(() => {
             </div>
           </div>
         </PageButton>
+        <PageButton iconSvgname="arrow-back" onClick={() => changeSelection(-1)} />
+        <PageButton iconSvgname="arrow-forward" onClick={() => changeSelection(1)} />
 
         {isSpeaking && <PageButton onClick={narratePause} iconSvgname="pause" />}
         {!isSpeaking && <PageButton onClick={narrateResume} iconSvgname="marketing" disabled={!narrateSupported} />}
 
-        <PageButton iconSvgname="arrow-back" onClick={() => changeSelection(-1)} />
-        <PageButton iconSvgname="arrow-forward" onClick={() => changeSelection(1)} />
+        <PageButton onClick={() => imageInputRef.current?.click()} iconSvgname="image" className="page-button_chat" />
+        <PageButton onClick={openRecordingModal} iconSvgname="mic" className="page-button_chat" />
+        <PageButton onClick={() => setShowEditor(true)} iconSvgname="edit-button" className="page-button_chat"/>
       </PageControls>
+
+      <Editor
+        open={showEditor}
+        text=""
+        toggle={() => setShowEditor(false)}
+        save={handleEditorSend}
+        isChat
+      />
     </div>
   );
 });
