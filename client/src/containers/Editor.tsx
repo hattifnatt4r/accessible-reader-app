@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
 import { Icon } from '../components/Icon';
@@ -130,6 +130,13 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
   const layoutID = appStore.userSettings.editorLayout || '2';
   const layout : LayoutType = layouts.find(l => l.id === layoutID.toString()) || layouts[0];
 
+  const tapEvent = appStore.userSettings.editorTapEvent || 'click';
+  function tapProps(handler: () => void) {
+    if (tapEvent === 'down') return { onPointerDown: handler };
+    if (tapEvent === 'up') return { onPointerUp: handler };
+    return { onClick: handler };
+  }
+
   function narrateOnInput(char: string) {
     if (window.app.userSettings.editorNarrateInput !== '0') {
       let lang;
@@ -212,14 +219,16 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
     });
   }
 
+  const keyHandlersRef = useRef({ handleErase, handleNext, handlePrev });
+  keyHandlersRef.current = { handleErase, handleNext, handlePrev };
+
   function onKeydown(event: KeyboardEvent) {
     handleClickWithDelay(() => {
-      // support keyboard input
       const key = event.key;
 
-      if (key === 'Backspace') { document.getElementById('fedit-erase')?.click(); }
-      else if (key === 'ArrowRight') { document.getElementById('fedit-next')?.click(); }
-      else if (key === 'ArrowLeft') { document.getElementById('fedit-prev')?.click(); }
+      if (key === 'Backspace') { keyHandlersRef.current.handleErase(); }
+      else if (key === 'ArrowRight') { keyHandlersRef.current.handleNext(); }
+      else if (key === 'ArrowLeft') { keyHandlersRef.current.handlePrev(); }
       else if ([...simpleChars, ' ', 'enter'].includes(key.toLowerCase())) {
         handleKeyboardChar(key);
       }
@@ -264,15 +273,15 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
     'fedit__btn_disabled': ['save'].includes(id) && readonly,
   });
   const buttons = [
-    { id: 'prev', comp: <div onClick={handlePrev} className={classNames(clButton('prev', true))} id="fedit-prev" key="prev"><div className="fedit__btn-wrap"><Icon name="keyboard_arrow_left" /></div></div> },
-    { id: 'next', comp: <div onClick={handleNext} className={classNames(clButton('next', true))} id="fedit-next" key="next"><div className="fedit__btn-wrap"><Icon name="keyboard_arrow_right" /></div></div> },
-    { id: 'erase', comp: <div onClick={handleErase} className={classNames(clButton('erase', true))} id="fedit-erase" key="erase"><div className="fedit__btn-wrap"><Icon name="backspace" /></div></div> },
-    { id: 'reset', comp: <div onClick={handleReset} className={classNames(clButton('reset', true))} key="reset"><div className="fedit__btn-wrap"><Icon name="refresh" /></div></div> },
-    { id: 'save', comp: <div onClick={handleSave} className={classNames(clButton('save', true))} key="save"><div className="fedit__btn-wrap"><Icon name={isChat ? 'send' : 'save'} /></div></div> },
-    { id: 'exit', comp: <div onClick={toggle} className={classNames(clButton('exit', true))} key="exit"><div className="fedit__btn-wrap"><Icon name="close" /></div></div> },
-    { id: 'read', comp: <div onClick={handleRead} className={classNames(clButton('read', true))} key="read"><div className="fedit__btn-wrap"><Icon name="campaign" /></div></div> },
-    { id: 'more', comp: <div onClick={handleToggleMode} className={classNames(clButton('toggleview', true))} key="toggleview"><div className="fedit__btn-wrap">...</div></div> },
-    { id: 'more2', comp: <div onClick={handleToggleMode2} className={classNames(clButton('more2', true))} key="toggleview2"><div className="fedit__btn-wrap">En/Ru</div></div> },
+    { id: 'prev', comp: <div {...tapProps(handlePrev)} className={classNames(clButton('prev', true))} id="fedit-prev" key="prev"><div className="fedit__btn-wrap"><Icon name="keyboard_arrow_left" /></div></div> },
+    { id: 'next', comp: <div {...tapProps(handleNext)} className={classNames(clButton('next', true))} id="fedit-next" key="next"><div className="fedit__btn-wrap"><Icon name="keyboard_arrow_right" /></div></div> },
+    { id: 'erase', comp: <div {...tapProps(handleErase)} className={classNames(clButton('erase', true))} id="fedit-erase" key="erase"><div className="fedit__btn-wrap"><Icon name="backspace" /></div></div> },
+    { id: 'reset', comp: <div {...tapProps(handleReset)} className={classNames(clButton('reset', true))} key="reset"><div className="fedit__btn-wrap"><Icon name="refresh" /></div></div> },
+    { id: 'save', comp: <div {...tapProps(handleSave)} className={classNames(clButton('save', true))} key="save"><div className="fedit__btn-wrap"><Icon name={isChat ? 'send' : 'save'} /></div></div> },
+    { id: 'exit', comp: <div {...tapProps(toggle)} className={classNames(clButton('exit', true))} key="exit"><div className="fedit__btn-wrap"><Icon name="close" /></div></div> },
+    { id: 'read', comp: <div {...tapProps(handleRead)} className={classNames(clButton('read', true))} key="read"><div className="fedit__btn-wrap"><Icon name="campaign" /></div></div> },
+    { id: 'more', comp: <div {...tapProps(handleToggleMode)} className={classNames(clButton('toggleview', true))} key="toggleview"><div className="fedit__btn-wrap">...</div></div> },
+    { id: 'more2', comp: <div {...tapProps(handleToggleMode2)} className={classNames(clButton('more2', true))} key="toggleview2"><div className="fedit__btn-wrap">En/Ru</div></div> },
     { id: 'settings', comp: <EditorSettings className={classNames(clButton('settings', true))} key="settings"><div className="fedit__btn-wrap"><Icon name="settings" /></div></EditorSettings> },
   ];
   const [textBeforeCursor, wordBeforeCursor, wordAfterCursor, textAfterCursor] = getTextAroundCursor(textvalue, cursor);
@@ -304,7 +313,7 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
             }
             const char = allChars.find((ch: CharType) => ch.id === key) || { id: '', val: '', label: '' };
             return (
-              <div onClick={() => handleEnterChar(char.val)} className={classNames(clButton(char.id))} id={'fedit-' + char.id} key={ii}>
+              <div {...tapProps(() => handleEnterChar(char.val))} className={classNames(clButton(char.id))} id={'fedit-' + char.id} key={ii}>
                 <div className="fedit__btn-wrap">
                   <span>{char.label}</span>
                 </div>

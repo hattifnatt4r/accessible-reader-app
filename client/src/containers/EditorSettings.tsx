@@ -100,6 +100,18 @@ export const EditorSettings = observer((props : { children: React.ReactNode, cla
 
           <FormFieldOptions
             form={form}
+            name="editorTapEvent"
+            title="Buttons react to"
+            onChange={setValue}
+            options={[
+              { v: 'click', l: 'Tap' },
+              { v: 'up', l: 'Finger up' },
+              { v: 'down', l: 'Finger down' },
+            ]}
+          />
+
+          <FormFieldOptions
+            form={form}
             name="editorButtonFontWeight"
             title="Buttons font thickness"
             onChange={setValue}

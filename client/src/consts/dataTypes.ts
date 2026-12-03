@@ -65,6 +65,7 @@ export type UserSettingsType = {
   editorLayout: string,
   editorClickDelay: string,
   editorButtonFontWeight: '500' | '600',
+  editorTapEvent: 'click' | 'up' | 'down',
 };
 
 export type ChatMessage = {

@@ -16,6 +16,7 @@ const userSettingsDefault: UserSettingsType = {
   editorLayout: '2',
   editorClickDelay: '0',
   editorButtonFontWeight: '500',
+  editorTapEvent: 'click',
 };
 
 export class AppStore {

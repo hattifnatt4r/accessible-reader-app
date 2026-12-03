@@ -72,6 +72,13 @@
 
 /* controls */
 
+.fedit__controls,
+.fedit__controls-top {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .fedit__controls {
   position: absolute;
   bottom: 0;
