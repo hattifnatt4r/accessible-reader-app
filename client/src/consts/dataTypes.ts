@@ -64,8 +64,10 @@ export type UserSettingsType = {
   editorNarrateInput: '0' | '1',
   editorLayout: string,
   editorClickDelay: string,
-  editorButtonFontWeight: '500' | '600',
+  editorButtonFontWeight: '400' | '500' | '600',
   editorTapEvent: 'click' | 'up' | 'down',
+  editorFlashKeyboard: '0' | '1',
+  editorFlashLetter: '0' | '1',
 };
 
 export type ChatMessage = {

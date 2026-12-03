@@ -68,6 +68,12 @@
 .fedit__cursor-word {
   white-space: nowrap;
 }
+.fedit__newchar {
+  transition: color 0.4s;
+}
+.fedit__newchar_flash {
+  color: rgb(86, 183, 86);
+}
 
 
 /* controls */
@@ -88,6 +94,11 @@
   background-color: rgba(0,0,0,0.05);
   background-color: var(--color_b5);
   align-items: stretch;
+  transition: background-color 0.4s;
+}
+
+.fedit__controls_flash {
+  background-color: #1d3a4e27;
 }
 
 .fedit__controls-top {

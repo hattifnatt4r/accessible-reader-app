@@ -17,6 +17,8 @@ const userSettingsDefault: UserSettingsType = {
   editorClickDelay: '0',
   editorButtonFontWeight: '500',
   editorTapEvent: 'click',
+  editorFlashKeyboard: '0',
+  editorFlashLetter: '0',
 };
 
 export class AppStore {
@@ -32,7 +34,6 @@ export class AppStore {
     if (settings) {
       const s = JSON.parse(settings);
       this.userSettings = { ...userSettingsDefault, ...s };
-      this.userSettings = s;
     }
 
     this.loadUser();

@@ -125,6 +125,8 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
   const [textvalue, setTextvalue] = useState<string>('');
   const [cursor, setCursor] = useState<number>(0);
   const [mode, setMode] = useState<string>('m1');
+  const [typeFlash, setTypeFlash] = useState<boolean>(false);
+  const flashTimer = useRef<number | undefined>(undefined);
   const appStore = window.app;
 
   const layoutID = appStore.userSettings.editorLayout || '2';
@@ -176,10 +178,21 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
       }
     });
   }
+  const flashKeyboard = appStore.userSettings.editorFlashKeyboard === '1';
+  const flashLetter = appStore.userSettings.editorFlashLetter === '1';
+
+  function flashOnType() {
+    if (!flashKeyboard && !flashLetter) return;
+    setTypeFlash(true);
+    window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setTypeFlash(false), 1000);
+  }
+
   function handleEnterChar(char: string) {
     handleClickWithDelay(() => {
       setTextvalue(textvalue.substring(0, cursor) + char + textvalue.substring(cursor, textvalue.length));
       setCursor(cursor + 1);
+      flashOnType();
       narrateOnInput(char);
     });
   }
@@ -194,6 +207,7 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
       });
       return prevCursor + 1;
     });
+    flashOnType();
     narrateOnInput(char);
   }
   function handleSave() {
@@ -295,14 +309,15 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
       <div className={classNames(clText)} id="fedit__text">
         {getTextMultiline(textBeforeCursor)}
         <span className="fedit__cursor-word">
-          {getTextMultiline(wordBeforeCursor)}
+          {getTextMultiline(wordBeforeCursor.slice(0, -1))}
+          <span className={classNames({ 'fedit__newchar': 1, 'fedit__newchar_flash': typeFlash && flashLetter })}>{wordBeforeCursor.slice(-1)}</span>
           <span className="fedit__cursor">|</span>
           {getTextMultiline(wordAfterCursor)}
         </span>
         {' '}{getTextMultiline(textAfterCursor)}
       </div>
 
-      <div className="fedit__controls">
+      <div className={classNames({ 'fedit__controls': 1, 'fedit__controls_flash': typeFlash && flashKeyboard })}>
         {layout[modeIndex].map((key: string, ii: number) => {
             if (['prev', 'next', 'save', 'reset', 'erase', 'exit', 'settings', 'read', 'more', 'more2'].includes(key)) {
               const btn = buttons.find(b => b.id === key);

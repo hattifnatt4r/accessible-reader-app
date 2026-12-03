@@ -100,6 +100,40 @@ export const EditorSettings = observer((props : { children: React.ReactNode, cla
 
           <FormFieldOptions
             form={form}
+            name="globalNarrateRate"
+            title="Narrate Speed (global)"
+            onChange={setValue}
+            options={[
+              { v: '50', l: '50%' },
+              { v: '75', l: '75%' },
+              { v: '100', l: '100%' },
+            ]}
+          />
+
+          <FormFieldOptions
+            form={form}
+            name="editorFlashKeyboard"
+            title="Flash keyboard on input"
+            onChange={setValue}
+            options={[
+              { v: '0', l: 'Off' },
+              { v: '1', l: 'On' },
+            ]}
+          />
+
+          <FormFieldOptions
+            form={form}
+            name="editorFlashLetter"
+            title="Flash new letter on input"
+            onChange={setValue}
+            options={[
+              { v: '0', l: 'Off' },
+              { v: '1', l: 'On' },
+            ]}
+          />
+
+          <FormFieldOptions
+            form={form}
             name="editorTapEvent"
             title="Buttons react to"
             onChange={setValue}
@@ -116,20 +150,9 @@ export const EditorSettings = observer((props : { children: React.ReactNode, cla
             title="Buttons font thickness"
             onChange={setValue}
             options={[
+              { v: '400', l: '400' },
               { v: '500', l: '500' },
               { v: '600', l: '600' },
-            ]}
-          />
-
-          <FormFieldOptions
-            form={form}
-            name="globalNarrateRate"
-            title="Narrate Speed (global)"
-            onChange={setValue}
-            options={[
-              { v: '50', l: '50%' },
-              { v: '75', l: '75%' },
-              { v: '100', l: '100%' },
             ]}
           />
 
