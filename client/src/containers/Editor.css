@@ -20,6 +20,7 @@
   line-height: 2rem;
   overflow-y: scroll;
   white-space-collapse: preserve;
+  touch-action: pan-y;
 }
 .fedit__text_125 {
   font-size: calc(1.3rem * 1.25);

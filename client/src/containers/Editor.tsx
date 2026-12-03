@@ -128,15 +128,25 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
   const [typeFlash, setTypeFlash] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const flashTimer = useRef<number | undefined>(undefined);
+  const tapDownPos = useRef<{ x: number, y: number } | null>(null);
   const appStore = window.app;
 
   const layoutID = appStore.userSettings.editorLayout || '2';
   const layout : LayoutType = layouts.find(l => l.id === layoutID.toString()) || layouts[0];
 
   const tapEvent = appStore.userSettings.editorTapEvent || 'click';
+  const tapMaxDistance = 30;
   function tapProps(handler: (e: React.MouseEvent | React.PointerEvent) => void) {
     if (tapEvent === 'down') return { onPointerDown: handler };
-    if (tapEvent === 'up') return { onPointerUp: handler };
+    if (tapEvent === 'up') {
+      return {
+        onPointerDown: (e: React.PointerEvent) => { tapDownPos.current = { x: e.clientX, y: e.clientY }; },
+        onPointerUp: (e: React.PointerEvent) => {
+          const d = tapDownPos.current;
+          if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) <= tapMaxDistance) handler(e);
+        },
+      };
+    }
     return { onClick: handler };
   }
 
@@ -254,6 +264,25 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
     walk(container);
     if (!found) return null;
     return Math.min(pos, textvalue.length);
+  }
+
+  function readWordAtPoint(x: number, y: number) {
+    const pos = getCursorFromPoint(x, y);
+    if (pos === null) return;
+    const isSep = (c: string) => c === ' ' || c === '\n';
+    let start = Math.min(pos, textvalue.length);
+    let end = start;
+    while (start > 0 && !isSep(textvalue[start - 1])) start--;
+    while (end < textvalue.length && !isSep(textvalue[end])) end++;
+    const word = textvalue.slice(start, end).trim();
+    if (!word) return;
+    let lang;
+    const langConfig = languages.find(l => l.id === layout.lang);
+    if (langConfig) {
+      const regex = new RegExp(`^[${langConfig.char}]*$`);
+      if (regex.test(word.toLowerCase())) lang = layout.lang;
+    }
+    speakAll([word], undefined, lang);
   }
 
   function handleTextClick(e: React.MouseEvent | React.PointerEvent) {
@@ -376,7 +405,28 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
   }
   return (
     <div className={classNames(clContainer)} style={{ '--btn-fw': appStore.userSettings.editorButtonFontWeight || '500' } as React.CSSProperties}>
-      <div className={classNames(clText)} id="fedit__text" {...tapProps(handleTextClick)}>
+      <div
+        className={classNames(clText)}
+        id="fedit__text"
+        onPointerDown={(e) => {
+          tapDownPos.current = { x: e.clientX, y: e.clientY };
+          if (tapEvent === 'down') handleTextClick(e);
+        }}
+        onPointerUp={(e) => {
+          const d = tapDownPos.current;
+          if (d && Math.abs(e.clientX - d.x) > tapMaxDistance) {
+            readWordAtPoint((d.x + e.clientX) / 2, (d.y + e.clientY) / 2);
+            return;
+          }
+          if (tapEvent === 'up') handleTextClick(e);
+        }}
+        onClick={(e) => {
+          if (tapEvent !== 'click') return;
+          const d = tapDownPos.current;
+          if (d && Math.abs(e.clientX - d.x) > tapMaxDistance) return;
+          handleTextClick(e);
+        }}
+      >
         {getTextMultiline(textBeforeCursor)}
         <span className="fedit__cursor-word">
           {getTextMultiline(wordBeforeCursor.slice(0, -1))}
