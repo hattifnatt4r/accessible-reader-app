@@ -60,6 +60,10 @@
   text-align: center;
   color: rgb(86, 183, 86);
 }
+.fedit__text_400 .fedit__cursor {
+  margin-left: -1.4rem;
+  margin-right: -0.6rem;
+}
 .fedit__text_600 .fedit__cursor{
   width: 4rem;
   margin-left: -2rem;
