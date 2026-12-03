@@ -344,7 +344,12 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
   }
 
   useEffect(() => {
+    document.querySelector('.fedit__cursor')?.scrollIntoView({ block: 'nearest' });
+  }, [textvalue, cursor]);
+
+  useEffect(() => {
     setTextvalue(text);
+    setCursor(text.length);
 
     document.removeEventListener("keydown", onKeydown);
     document.addEventListener("keydown", onKeydown);
