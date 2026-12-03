@@ -133,7 +133,7 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
   const layout : LayoutType = layouts.find(l => l.id === layoutID.toString()) || layouts[0];
 
   const tapEvent = appStore.userSettings.editorTapEvent || 'click';
-  function tapProps(handler: () => void) {
+  function tapProps(handler: (e: React.MouseEvent | React.PointerEvent) => void) {
     if (tapEvent === 'down') return { onPointerDown: handler };
     if (tapEvent === 'up') return { onPointerUp: handler };
     return { onClick: handler };
@@ -210,6 +210,60 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
     flashOnType();
     narrateOnInput(char);
   }
+  function getCursorFromPoint(x: number, y: number) : number | null {
+    const container = document.getElementById('fedit__text');
+    if (!container) return null;
+
+    let node: Node | null = null;
+    let offset = 0;
+    const doc = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node, offset: number } | null };
+    if (doc.caretPositionFromPoint) {
+      const p = doc.caretPositionFromPoint(x, y);
+      if (p) { node = p.offsetNode; offset = p.offset; }
+    } else if (document.caretRangeFromPoint) {
+      const r = document.caretRangeFromPoint(x, y);
+      if (r) { node = r.startContainer; offset = r.startOffset; }
+    }
+    if (!node || !container.contains(node)) return null;
+
+    let pos = 0;
+    let found = false;
+    function walk(n: Node) {
+      if (found) return;
+      if (n === node) {
+        if (n.nodeType === Node.TEXT_NODE) { pos += offset; }
+        found = true;
+        return;
+      }
+      if (n.nodeType === Node.TEXT_NODE) {
+        pos += (n.textContent || '').length;
+        return;
+      }
+      const el = n as HTMLElement;
+      if (el.classList && el.classList.contains('fedit__cursor')) {
+        if (el.contains(node)) { found = true; }
+        return;
+      }
+      if (el.tagName === 'BR') {
+        pos += 1;
+        return;
+      }
+      n.childNodes.forEach(walk);
+    }
+    walk(container);
+    if (!found) return null;
+    return Math.min(pos, textvalue.length);
+  }
+
+  function handleTextClick(e: React.MouseEvent | React.PointerEvent) {
+    handleClickWithDelay(() => {
+      const pos = getCursorFromPoint(e.clientX, e.clientY);
+      if (pos === null) return;
+      setCursor(pos);
+      if (pos > 0) { narrateOnInput(textvalue[pos - 1]); }
+    });
+  }
+
   function handleSave() {
     save(textvalue);
   }
@@ -311,7 +365,7 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
   }
   return (
     <div className={classNames(clContainer)} style={{ '--btn-fw': appStore.userSettings.editorButtonFontWeight || '500' } as React.CSSProperties}>
-      <div className={classNames(clText)} id="fedit__text">
+      <div className={classNames(clText)} id="fedit__text" {...tapProps(handleTextClick)}>
         {getTextMultiline(textBeforeCursor)}
         <span className="fedit__cursor-word">
           {getTextMultiline(wordBeforeCursor.slice(0, -1))}
