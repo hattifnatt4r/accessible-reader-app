@@ -448,7 +448,7 @@ export const ChatView = observer(() => {
                     className={'chatview__circle' + (isSelected ? ' chatview__circle_selected' : '')}
                     onClick={() => selectEntry(entry)}
                   >
-                    <Icon name="radio_button_unchecked" filled />
+                    <div className="chatview__circle-shape" />
                   </div>
                   <div className={'chatview__msg' + (isOwn ? ' chatview__msg_own' : ' chatview__msg_other') + (isSelected && selectionType === 'p' ? ' chatview__msg_selected' : '')}>
                     {(() => {
