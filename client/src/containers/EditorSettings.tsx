@@ -112,6 +112,17 @@ export const EditorSettings = observer((props : { children: React.ReactNode, cla
 
           <FormFieldOptions
             form={form}
+            name="editorColorVowels"
+            title="Show vowels in blue"
+            onChange={setValue}
+            options={[
+              { v: '0', l: 'Off' },
+              { v: '1', l: 'On' },
+            ]}
+          />
+
+          <FormFieldOptions
+            form={form}
             name="editorFlashKeyboard"
             title="Flash keyboard on input"
             onChange={setValue}

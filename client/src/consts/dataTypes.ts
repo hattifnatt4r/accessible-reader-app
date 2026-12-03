@@ -66,6 +66,7 @@ export type UserSettingsType = {
   editorClickDelay: string,
   editorButtonFontWeight: '400' | '500' | '600',
   editorTapEvent: 'click' | 'up' | 'down',
+  editorColorVowels: '0' | '1',
   editorFlashKeyboard: '0' | '1',
   editorFlashLetter: '0' | '1',
 };

@@ -300,9 +300,14 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
   ];
   const [textBeforeCursor, wordBeforeCursor, wordAfterCursor, textAfterCursor] = getTextAroundCursor(textvalue, cursor);
 
+  const colorVowelsOn = appStore.userSettings.editorColorVowels === '1';
+  function colorVowels(text: string) {
+    if (!colorVowelsOn) return text;
+    return text.split(/([aeiouаеёиоуыэюя]+)/i).map((seg, i) => (i % 2 ? <span className="fedit__vowel" key={i}>{seg}</span> : seg));
+  }
   function getTextMultiline(text: string) {
     const lines = text.split('\n');
-    return lines.map((t, i) => <span key={i}>{t}{i < lines.length-1 && <br />}</span>)
+    return lines.map((t, i) => <span key={i}>{colorVowels(t)}{i < lines.length-1 && <br />}</span>)
   }
   return (
     <div className={classNames(clContainer)} style={{ '--btn-fw': appStore.userSettings.editorButtonFontWeight || '500' } as React.CSSProperties}>
@@ -310,7 +315,7 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
         {getTextMultiline(textBeforeCursor)}
         <span className="fedit__cursor-word">
           {getTextMultiline(wordBeforeCursor.slice(0, -1))}
-          <span className={classNames({ 'fedit__newchar': 1, 'fedit__newchar_flash': typeFlash && flashLetter })}>{wordBeforeCursor.slice(-1)}</span>
+          <span className={classNames({ 'fedit__newchar': 1, 'fedit__newchar_flash': typeFlash && flashLetter })}>{colorVowels(wordBeforeCursor.slice(-1))}</span>
           <span className="fedit__cursor">|</span>
           {getTextMultiline(wordAfterCursor)}
         </span>

@@ -17,6 +17,7 @@ const userSettingsDefault: UserSettingsType = {
   editorClickDelay: '0',
   editorButtonFontWeight: '500',
   editorTapEvent: 'click',
+  editorColorVowels: '0',
   editorFlashKeyboard: '0',
   editorFlashLetter: '0',
 };

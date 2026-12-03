@@ -74,6 +74,12 @@
 .fedit__newchar_flash {
   color: rgb(86, 183, 86);
 }
+.fedit__vowel {
+  color: var(--color-link-hover);
+}
+.fedit__newchar_flash .fedit__vowel {
+  color: inherit;
+}
 
 
 /* controls */
