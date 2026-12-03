@@ -412,7 +412,10 @@ export const ChatView = observer(() => {
 
   const handleEditorSend = async (text: string) => {
     if (!text.trim()) return;
-    await post('entry_add', { file_id: Number(fileID), content: text.trim() });
+    await Promise.all([
+      post('entry_add', { file_id: Number(fileID), content: text.trim() }),
+      new Promise((resolve) => setTimeout(resolve, 500)),
+    ]);
     setShowEditor(false);
     loadData();
   };

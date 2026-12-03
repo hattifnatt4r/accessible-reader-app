@@ -120,12 +120,13 @@ const layouts : LayoutType[] = [
 
 const handleClickWithDelay = clickWithDelay();
 
-export const Editor = observer((props: { open: boolean, text: string, toggle: () => void, save: (textEdited: string) => void, readonly?: boolean, isChat?: boolean }) => {
+export const Editor = observer((props: { open: boolean, text: string, toggle: () => void, save: (textEdited: string) => void | Promise<void>, readonly?: boolean, isChat?: boolean }) => {
   const { open, text, toggle, save, readonly, isChat } = props;
   const [textvalue, setTextvalue] = useState<string>('');
   const [cursor, setCursor] = useState<number>(0);
   const [mode, setMode] = useState<string>('m1');
   const [typeFlash, setTypeFlash] = useState<boolean>(false);
+  const [saving, setSaving] = useState<boolean>(false);
   const flashTimer = useRef<number | undefined>(undefined);
   const appStore = window.app;
 
@@ -264,8 +265,18 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
     });
   }
 
-  function handleSave() {
-    save(textvalue);
+  async function handleSave() {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await save(textvalue);
+      if (isChat) {
+        setTextvalue('');
+        setCursor(0);
+      }
+    } finally {
+      setSaving(false);
+    }
   }
   function handleReset() {
     setTextvalue(text);
@@ -338,14 +349,14 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
     'fedit__btn_func': idFunc,
     'fedit__btn_lang': ['more2'].includes(id),
     'fedit__btn_colored': ['save', 'read'].includes(id),
-    'fedit__btn_disabled': ['save'].includes(id) && readonly,
+    'fedit__btn_disabled': ['save'].includes(id) && (readonly || saving),
   });
   const buttons = [
     { id: 'prev', comp: <div {...tapProps(handlePrev)} className={classNames(clButton('prev', true))} id="fedit-prev" key="prev"><div className="fedit__btn-wrap"><Icon name="keyboard_arrow_left" /></div></div> },
     { id: 'next', comp: <div {...tapProps(handleNext)} className={classNames(clButton('next', true))} id="fedit-next" key="next"><div className="fedit__btn-wrap"><Icon name="keyboard_arrow_right" /></div></div> },
     { id: 'erase', comp: <div {...tapProps(handleErase)} className={classNames(clButton('erase', true))} id="fedit-erase" key="erase"><div className="fedit__btn-wrap"><Icon name="backspace" /></div></div> },
     { id: 'reset', comp: <div {...tapProps(handleReset)} className={classNames(clButton('reset', true))} key="reset"><div className="fedit__btn-wrap"><Icon name="refresh" /></div></div> },
-    { id: 'save', comp: <div {...tapProps(handleSave)} className={classNames(clButton('save', true))} key="save"><div className="fedit__btn-wrap"><Icon name={isChat ? 'send' : 'save'} /></div></div> },
+    { id: 'save', comp: <div {...tapProps(handleSave)} className={classNames(clButton('save', true))} key="save"><div className="fedit__btn-wrap">{saving ? '...' : <Icon name={isChat ? 'send' : 'save'} />}</div></div> },
     { id: 'exit', comp: <div {...tapProps(toggle)} className={classNames(clButton('exit', true))} key="exit"><div className="fedit__btn-wrap"><Icon name="close" /></div></div> },
     { id: 'read', comp: <div {...tapProps(handleRead)} className={classNames(clButton('read', true))} key="read"><div className="fedit__btn-wrap"><Icon name="campaign" /></div></div> },
     { id: 'more', comp: <div {...tapProps(handleToggleMode)} className={classNames(clButton('toggleview', true))} key="toggleview"><div className="fedit__btn-wrap">...</div></div> },
