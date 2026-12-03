@@ -282,7 +282,7 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
     return lines.map((t, i) => <span key={i}>{t}{i < lines.length-1 && <br />}</span>)
   }
   return (
-    <div className={classNames(clContainer)}>
+    <div className={classNames(clContainer)} style={{ '--btn-fw': appStore.userSettings.editorButtonFontWeight || '500' } as React.CSSProperties}>
       <div className={classNames(clText)} id="fedit__text">
         {getTextMultiline(textBeforeCursor)}
         <span className="fedit__cursor-word">

@@ -100,6 +100,17 @@ export const EditorSettings = observer((props : { children: React.ReactNode, cla
 
           <FormFieldOptions
             form={form}
+            name="editorButtonFontWeight"
+            title="Buttons font thickness"
+            onChange={setValue}
+            options={[
+              { v: '500', l: '500' },
+              { v: '600', l: '600' },
+            ]}
+          />
+
+          <FormFieldOptions
+            form={form}
             name="globalNarrateRate"
             title="Narrate Speed (global)"
             onChange={setValue}

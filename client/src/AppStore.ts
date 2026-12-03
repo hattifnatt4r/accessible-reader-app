@@ -14,7 +14,8 @@ const userSettingsDefault: UserSettingsType = {
   editorNarrateSelection: '1',
   editorNarrateInput: '1',
   editorLayout: '2',
-  editorClickDelay: '0'
+  editorClickDelay: '0',
+  editorButtonFontWeight: '500',
 };
 
 export class AppStore {

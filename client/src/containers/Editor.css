@@ -98,7 +98,7 @@
   background-color: rgb(86, 183, 86, 0.3);
   background-color: white;
   font-size: 1.8rem;
-  font-weight: 500;
+  font-weight: var(--btn-fw, 500);
   color: rgba(0,0,0,0.55);
   border-radius: 0.7rem;
   vertical-align: top;
@@ -173,9 +173,6 @@
   --btns-right-w: calc(var(--btn-w) + 2*var(--btn-mx) + 1*var(--controls-p));
 }
 
-.fedit_l4 .fedit__btn {
-  font-weight: 400;
-}
 .fedit__controls {
   height: var(--controls-h);
   padding-top: calc(0.5*var(--btn-my));
@@ -199,7 +196,7 @@
   max-height: var(--btn-h);
   height: var(--btn-h);
   margin: var(--btn-my) var(--btn-mx);
-  font-size: var(--btn-fs);
+  font-size: calc(var(--btn-fs));
   line-height: var(--btn-fs);
   text-align: center;
   padding-top: calc((var(--btn-h) - var(--btn-fs))*0.5);
