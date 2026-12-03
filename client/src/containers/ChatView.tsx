@@ -38,6 +38,7 @@ export const ChatView = observer(() => {
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [showEditor, setShowEditor] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<EntryType | null>(null);
   const [showTextInput, setShowTextInput] = useState(false);
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
@@ -109,7 +110,9 @@ export const ChatView = observer(() => {
       const loaded: EntryType[] = entryRes.value || [];
       setEntries(loaded);
       if (loaded.length) lastEntryIdRef.current = loaded[loaded.length - 1].id;
+      return loaded;
     }
+    return [];
   };
 
   const getAudioKey = (content: string) => {
@@ -412,12 +415,28 @@ export const ChatView = observer(() => {
 
   const handleEditorSend = async (text: string) => {
     if (!text.trim()) return;
-    await Promise.all([
-      post('entry_add', { file_id: Number(fileID), content: text.trim() }),
-      new Promise((resolve) => setTimeout(resolve, 500)),
-    ]);
+    const req = editingEntry
+      ? post('entry_upd', { id: editingEntry.id, file_id: editingEntry.file_id, content: text.trim() })
+      : post('entry_add', { file_id: Number(fileID), content: text.trim() });
+    await Promise.all([req, new Promise((resolve) => setTimeout(resolve, 500))]);
     setShowEditor(false);
-    loadData();
+    const loaded = await loadData();
+    if (editingEntry && editingEntry.id === selectedEntryId) {
+      const fresh = loaded.find(e => e.id === editingEntry.id);
+      if (fresh) {
+        setSentences(getSplitParagraph({ id: fresh.id, content: fresh.content, type: '' }));
+        setSID(0);
+        setWID(0);
+      }
+    }
+    setEditingEntry(null);
+  };
+
+  const openEditor = () => {
+    const selected = entries.find(e => e.id === selectedEntryId);
+    const canEdit = selected && selected.person_id === currentUserId && !getAudioKey(selected.content) && !getImageKey(selected.content);
+    setEditingEntry(canEdit ? selected : null);
+    setShowEditor(true);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -438,7 +457,15 @@ export const ChatView = observer(() => {
     <div className={'chatview page-w-controls fview_' + (appStore.userSettings.readerFontSize || '100')}>
       <div className="chatview__main">
 
-        <div className="chatview__messages">
+        <div
+          className="chatview__messages"
+          onClick={(e) => {
+            if (!(e.target as HTMLElement).closest('.chatview__msg-row')) {
+              setSelectedEntryId(null);
+              setSentences([]);
+            }
+          }}
+        >
           <div className="chatview__header">{[otherPerson?.fullname || otherPerson?.login_name, file?.title].filter(Boolean).join(' — ')}</div>
           {entries.map((entry) => {
             const isOwn = entry.person_id === currentUserId;
@@ -591,13 +618,13 @@ export const ChatView = observer(() => {
 
         <PageButton onClick={() => imageInputRef.current?.click()} iconSvgname="image" className="page-button_chat" />
         <PageButton onClick={openRecordingModal} iconSvgname="mic" className="page-button_chat" />
-        <PageButton onClick={() => setShowEditor(true)} iconSvgname="edit-button" className="page-button_chat"/>
+        <PageButton onClick={openEditor} iconSvgname="edit-button" className="page-button_chat"/>
       </PageControls>
 
       <Editor
         open={showEditor}
-        text=""
-        toggle={() => setShowEditor(false)}
+        text={editingEntry ? editingEntry.content : ''}
+        toggle={() => { setShowEditor(false); setEditingEntry(null); }}
         save={handleEditorSend}
         isChat
       />
