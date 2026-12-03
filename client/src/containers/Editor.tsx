@@ -96,24 +96,24 @@ const layouts : LayoutType[] = [
       'ц', 'у', 'к', 'е', 'н', 'г', 'ш', 'щ', 'з',
       'ф', 'ы', 'в', 'а', 'п', 'р', 'о', 'л', 'д',
       'я', 'ч', 'с', 'м', 'и', 'т', 'ь', 'б', 'ю',
-      'more', '.', 'space', 'prev', 'next',
+      'more', '.', 'space', 'readword', 'prev', 'next',
     ],
     m2: [
       'reset', '', '', '', '', 'read', 'erase',
       '1', '2', '3', '4', '5', '6', '7', '8', '9',
       '@', '+', '=', '(', ')', '*', '_', '', '0',
       '', '.', ',', '!', '?', '"', ':', '-', '',
-      'more', '', 'space', 'prev', 'next',
+      'more', '', 'space', 'readword', 'prev', 'next',
     ],
     m3: ['more2', '','', '', '', 'read', 'erase',
       'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o',
       'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l',
       'z', 'x', 'c', 'v', 'b', 'n', 'm', '.', 'p',
-      'more', '.', 'space', 'prev', 'next',
+      'more', '.', 'space', 'readword', 'prev', 'next',
     ],
     keysTop: ['exit', 'settings', 'save'],
-    doubleWidth: ['prev', 'next', 'read', 'erase'],
-    tripleWidth: ['space'],
+    doubleWidth: ['prev', 'next', 'read', 'erase', 'space'],
+    tripleWidth: [],
     lang: 'ru-RU',
   },
 ];
@@ -274,7 +274,10 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
     let end = start;
     while (start > 0 && !isSep(textvalue[start - 1])) start--;
     while (end < textvalue.length && !isSep(textvalue[end])) end++;
-    const word = textvalue.slice(start, end).trim();
+    speakWord(textvalue.slice(start, end).trim());
+  }
+
+  function speakWord(word: string) {
     if (!word) return;
     let lang;
     const langConfig = languages.find(l => l.id === layout.lang);
@@ -283,6 +286,11 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
       if (regex.test(word.toLowerCase())) lang = layout.lang;
     }
     speakAll([word], undefined, lang);
+  }
+
+  function handleReadWord() {
+    const [, wordBefore, wordAfter] = getTextAroundCursor(textvalue, cursor);
+    speakWord((wordBefore + wordAfter).trim());
   }
 
   function handleTextClick(e: React.MouseEvent | React.PointerEvent) {
@@ -382,7 +390,7 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
     'fedit__btn_top': layout.keysTop.includes(id),
     'fedit__btn_func': idFunc,
     'fedit__btn_lang': ['more2'].includes(id),
-    'fedit__btn_colored': ['save', 'read'].includes(id),
+    'fedit__btn_colored': ['save', 'read', 'readword'].includes(id),
     'fedit__btn_disabled': ['save'].includes(id) && (readonly || saving),
   });
   const buttons = [
@@ -393,6 +401,7 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
     { id: 'save', comp: <div {...tapProps(handleSave)} className={classNames(clButton('save', true))} key="save"><div className="fedit__btn-wrap">{saving ? '...' : <Icon name={isChat ? 'send' : 'save'} />}</div></div> },
     { id: 'exit', comp: <div {...tapProps(toggle)} className={classNames(clButton('exit', true))} key="exit"><div className="fedit__btn-wrap"><Icon name="close" /></div></div> },
     { id: 'read', comp: <div {...tapProps(handleRead)} className={classNames(clButton('read', true))} key="read"><div className="fedit__btn-wrap"><Icon name="campaign" /></div></div> },
+    { id: 'readword', comp: <div {...tapProps(handleReadWord)} className={classNames(clButton('readword', true))} key="readword"><div className="fedit__btn-wrap"><Icon name="campaign" /></div></div> },
     { id: 'more', comp: <div {...tapProps(handleToggleMode)} className={classNames(clButton('toggleview', true))} key="toggleview"><div className="fedit__btn-wrap">...</div></div> },
     { id: 'more2', comp: <div {...tapProps(handleToggleMode2)} className={classNames(clButton('more2', true))} key="toggleview2"><div className="fedit__btn-wrap">En/Ru</div></div> },
     { id: 'settings', comp: <EditorSettings className={classNames(clButton('settings', true))} key="settings"><div className="fedit__btn-wrap"><Icon name="settings" /></div></EditorSettings> },
@@ -444,7 +453,7 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
 
       <div className={classNames({ 'fedit__controls': 1, 'fedit__controls_flash': typeFlash && flashKeyboard })}>
         {layout[modeIndex].map((key: string, ii: number) => {
-            if (['prev', 'next', 'save', 'reset', 'erase', 'exit', 'settings', 'read', 'more', 'more2'].includes(key)) {
+            if (['prev', 'next', 'save', 'reset', 'erase', 'exit', 'settings', 'read', 'readword', 'more', 'more2'].includes(key)) {
               const btn = buttons.find(b => b.id === key);
               return btn?.comp;
             }
