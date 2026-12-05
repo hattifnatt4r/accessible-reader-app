@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { post } from '../utils/query';
+import { onLogin } from '../utils/offline';
 import { Modal, ModalBody, ModalHeader } from '../components/Modal';
 import { Icon } from '../components/Icon';
 import { Button } from '../components/Button';
@@ -54,6 +55,7 @@ export const ModalLogin = observer((props : { children: React.ReactNode }) => {
     const res = await post('login', { login_name: form.person_id, login_pass: form.person_pw });
     if (res.status === 'success') {
       appStore.setSession(res.value);
+      onLogin(res.value.id);
       toggle();
     } else {
       setError(res.error);

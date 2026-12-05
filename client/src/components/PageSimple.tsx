@@ -1,6 +1,7 @@
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
-import { post } from '../utils/query';
+import { flushOutbox, post } from '../utils/query';
+import { onLogout } from '../utils/offline';
 import { NavBackButton, NavModal } from './Nav';
 import { Button } from './Button';
 import { Icon } from './Icon';
@@ -15,7 +16,10 @@ export const PageSimple = observer((props : { className?: string, children: Reac
   const isLoggedIn = appStore.getIsLoggedIn();
   
   async function handleLogout() {
-    await post('logout', {});
+    await flushOutbox();
+    const res = await post('logout', {});
+    if (res.status === 'offline') return;
+    await onLogout();
     appStore.setSession(null);
   }
 

@@ -12,6 +12,9 @@ import { AppNopage } from './containers/AppNopage';
 import { AppStore } from './AppStore';
 import { apiConfig } from './config';
 import { ApiConfigType } from './consts/dataTypes';
+import { startOfflineSync } from './utils/offline';
+import { getNarrateSupported } from './utils/misc';
+import { speakAll } from './utils/narrate';
 import './App.css';
 
 
@@ -23,6 +26,15 @@ declare global {
 }
 window.apiConfig = apiConfig;
 window.app = new AppStore();
+startOfflineSync();
+
+const OfflineBadge = observer(() => {
+  const { isOffline, pendingCount } = window.app;
+  if (!isOffline && !pendingCount) return null;
+  const text = [isOffline ? 'Offline' : '', pendingCount ? `${pendingCount} unsent` : ''].filter(Boolean).join(' · ');
+  const narrate = () => { if (getNarrateSupported()) speakAll([text]); };
+  return <div className="offline-badge" onClick={narrate}>{text}</div>;
+});
 
 
 export const App: React.FC = observer(() =>   {
@@ -34,6 +46,7 @@ export const App: React.FC = observer(() =>   {
   return (
     <BrowserRouter>
       <div className="app" data-testid="app">
+        <OfflineBadge />
         <Routes>
           <Route index element={<Home />} />
           <Route path="home" element={<Home />} />

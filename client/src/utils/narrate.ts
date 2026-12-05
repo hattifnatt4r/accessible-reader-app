@@ -3,7 +3,7 @@ import { franc } from 'franc';
 
 const getVoicesForLanguage = (language: string) => {
   const v = speechSynthesis.getVoices().filter(voice => voice.lang.startsWith(language));
-  return v;
+  return [...v.filter(voice => voice.localService), ...v.filter(voice => !voice.localService)];
 };
 
 const detectLanguage = (text: string) => {

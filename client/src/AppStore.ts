@@ -1,6 +1,7 @@
 import { makeObservable, observable, action } from "mobx";
 import { UserInfoType, UserSettingsType } from "./consts/dataTypes";
 import { post } from "./utils/query";
+import { onLogin } from "./utils/offline";
 
 const userInfoDefault: UserInfoType = { login_name: '', id: 1, email: '', fullname: '' };
 const userSettingsDefault: UserSettingsType = {
@@ -27,6 +28,8 @@ export class AppStore {
   @observable userInfo: UserInfoType = userInfoDefault;
   @observable userId: string = '';
   @observable isLoadingSession: boolean = true;
+  @observable isOffline: boolean = false;
+  @observable pendingCount: number = 0;
 
   constructor() {
     makeObservable(this);
@@ -45,10 +48,21 @@ export class AppStore {
     const res = await post('session', {});
     if (res.status === 'success') {
       this.setSession(res.value);
+      onLogin(res.value.id);
     } else {
       this.setSession(null);
     }
     this.isLoadingSession = false;
+  }
+
+  @action
+  setNetworkState = (isOffline: boolean) => {
+    this.isOffline = isOffline;
+  }
+
+  @action
+  setPendingCount = (count: number) => {
+    this.pendingCount = count;
   }
 
   @action

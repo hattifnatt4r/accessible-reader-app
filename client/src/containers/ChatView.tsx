@@ -7,6 +7,7 @@ import { post } from '../utils/query';
 import fixWebmDuration from 'fix-webm-duration';
 import { speakAll } from '../utils/narrate';
 import { getNarrateSupported } from '../utils/misc';
+import { getMediaUrl } from '../utils/offline';
 import { Icon } from '../components/Icon';
 import { AudioMessage } from '../components/AudioMessage';
 import { ImagePreview } from '../components/ImagePreview';
@@ -55,7 +56,12 @@ export const ChatView = observer(() => {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const narrateSupported = getNarrateSupported();
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => {
+    loadData();
+    const onFlushed = () => { loadData(); };
+    window.addEventListener('outbox-flushed', onFlushed);
+    return () => window.removeEventListener('outbox-flushed', onFlushed);
+  }, []);
 
   useEffect(() => {
     if (showEditor) return;
@@ -98,8 +104,7 @@ export const ChatView = observer(() => {
         if (personRes.status === 'success') {
           const person = personRes.value;
           if (person.image_url) {
-            const urlRes = await post('image_url', { key: person.image_url });
-            person.image_url = urlRes.value?.[0]?.url || null;
+            person.image_url = await getMediaUrl('image', person.image_url);
           }
           setOtherPerson(person);
         }
@@ -109,7 +114,7 @@ export const ChatView = observer(() => {
     if (entryRes.status === 'success') {
       const loaded: EntryType[] = entryRes.value || [];
       setEntries(loaded);
-      if (loaded.length) lastEntryIdRef.current = loaded[loaded.length - 1].id;
+      lastEntryIdRef.current = Math.max(0, ...loaded.map(e => e.id));
       return loaded;
     }
     return [];
@@ -121,10 +126,8 @@ export const ChatView = observer(() => {
   };
 
   const loadAudioUrl = async (key: string) => {
-    const res = await post('audio_url', { key });
-    if (res.status === 'success' && res.value?.[0]?.url) {
-      setAudioUrls(prev => ({ ...prev, [key]: res.value![0].url }));
-    }
+    const url = await getMediaUrl('audio', key);
+    if (url) setAudioUrls(prev => ({ ...prev, [key]: url }));
   };
 
   const getImageKey = (content: string) => {
@@ -133,10 +136,8 @@ export const ChatView = observer(() => {
   };
 
   const loadImageUrl = async (key: string) => {
-    const res = await post('image_url', { key });
-    if (res.status === 'success' && res.value?.[0]?.url) {
-      setImageUrls(prev => ({ ...prev, [key]: res.value![0].url }));
-    }
+    const url = await getMediaUrl('image', key);
+    if (url) setImageUrls(prev => ({ ...prev, [key]: url }));
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {

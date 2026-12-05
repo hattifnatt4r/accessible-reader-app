@@ -5,6 +5,7 @@ import { FormFieldOptions } from '../components/FormButton';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { post } from '../utils/query';
+import { getMediaUrl } from '../utils/offline';
 import { useParams } from 'react-router-dom';
 import { ImagePreview } from '../components/ImagePreview';
 
@@ -21,9 +22,7 @@ export const UserSettings: React.FC = observer(() => {
     const value = appStore.userInfo.image_url;
     if (!value) { setProfileImageUrl(null); return; }
     if (value.startsWith('image/')) {
-      post('image_url', { key: value }).then(res => {
-        setProfileImageUrl(res.value?.[0]?.url || null);
-      });
+      getMediaUrl('image', value).then(setProfileImageUrl);
     } else {
       setProfileImageUrl(value);
     }

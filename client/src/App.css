@@ -39,3 +39,18 @@
   opacity: 1;
 }
 
+
+.offline-badge {
+  position: fixed;
+  top: 0.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99;
+  padding: 0.3rem 0.9rem;
+  border-radius: 1rem;
+  background: rgba(60, 60, 60, 0.85);
+  color: #fff;
+  font-family: "Montserrat", sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+}
