@@ -5,6 +5,7 @@ import { PageButton } from '../components/PageControls';
 import { FormFieldOptions } from '../components/FormButton';
 import { getNarrateSupported } from '../utils/misc';
 import { Button } from '../components/Button';
+import { AppUpdate } from '../components/AppUpdate';
 
 
 export const FileviewSettings = observer((props: { viewerMode: string, onModeChange: (val: string) => void, canEdit: boolean }) => {
@@ -31,6 +32,7 @@ export const FileviewSettings = observer((props: { viewerMode: string, onModeCha
           Viewer settings
         </ModalHeader>
         <ModalBody>
+          <AppUpdate />
           <FormFieldOptions
             form={form}
             name="readerFontSize"

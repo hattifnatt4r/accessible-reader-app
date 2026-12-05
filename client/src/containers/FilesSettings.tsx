@@ -4,6 +4,7 @@ import { Modal, ModalBody, ModalHeader } from '../components/Modal';
 import { PageButton } from '../components/PageControls';
 import { FormFieldOptions } from '../components/FormButton';
 import { getNarrateSupported } from '../utils/misc';
+import { AppUpdate } from '../components/AppUpdate';
 
 
 export const FilesSettings = observer((props : { className?: string }) => {
@@ -29,7 +30,7 @@ export const FilesSettings = observer((props : { className?: string }) => {
           Files settings
         </ModalHeader>
         <ModalBody>
-
+          <AppUpdate />
           <FormFieldOptions
             form={form}
             name="filesNarrateSelection"

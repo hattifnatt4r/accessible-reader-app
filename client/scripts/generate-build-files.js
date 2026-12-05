@@ -22,3 +22,8 @@ const assets = walk(publicDir)
   }));
 
 fs.writeFileSync(outFile, JSON.stringify(assets, null, 2) + '\n');
+
+fs.writeFileSync(
+  path.join(__dirname, '..', 'src', 'buildInfo.json'),
+  JSON.stringify({ buildTime: new Date().toISOString() }) + '\n',
+);
