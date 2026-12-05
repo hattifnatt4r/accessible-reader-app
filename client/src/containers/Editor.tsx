@@ -120,8 +120,8 @@ const layouts : LayoutType[] = [
 
 const handleClickWithDelay = clickWithDelay();
 
-export const Editor = observer((props: { open: boolean, text: string, toggle: () => void, save: (textEdited: string) => void | Promise<void>, readonly?: boolean, isChat?: boolean }) => {
-  const { open, text, toggle, save, readonly, isChat } = props;
+export const Editor = observer((props: { open: boolean, text: string, draft?: string, onChange?: (text: string) => void, toggle: () => void, save: (textEdited: string) => void | Promise<void>, readonly?: boolean, isChat?: boolean }) => {
+  const { open, text, draft, onChange, toggle, save, readonly, isChat } = props;
   const [textvalue, setTextvalue] = useState<string>('');
   const [cursor, setCursor] = useState<number>(0);
   const [mode, setMode] = useState<string>('m1');
@@ -356,8 +356,13 @@ export const Editor = observer((props: { open: boolean, text: string, toggle: ()
   }, [textvalue, cursor]);
 
   useEffect(() => {
-    setTextvalue(text);
-    setCursor(text.length);
+    onChange?.(textvalue);
+  }, [textvalue]);
+
+  useEffect(() => {
+    const initial = draft ?? text;
+    setTextvalue(initial);
+    setCursor(initial.length);
 
     document.removeEventListener("keydown", onKeydown);
     document.addEventListener("keydown", onKeydown);
