@@ -27,7 +27,9 @@
     "workbox-strategies": "^6.6.0"
   },
   "scripts": {
+    "prestart": "node scripts/list-public-assets.js",
     "start": "react-scripts start",
+    "prebuild": "node scripts/list-public-assets.js",
     "build": "react-scripts build",
     "test": "react-scripts test"
   },

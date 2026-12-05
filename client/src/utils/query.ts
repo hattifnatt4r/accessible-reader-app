@@ -151,7 +151,14 @@ async function enqueue(apiName: string, body: Body, pending: OutboxItem[]) {
   await updatePendingCount();
 }
 
+function newClientId() {
+  return crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 async function postQueued(apiName: string, body: Body) {
+  if (apiName === 'entry_add' && !body.client_id) {
+    body = { ...body, client_id: newClientId() };
+  }
   const pending = await getOutbox();
   const isTempEntry = apiName === 'entry_upd' && Number(body.id) < 0;
   if (isTempEntry && !pending.some(i => i.id === -Number(body.id))) {
