@@ -1,6 +1,6 @@
 import classNames from 'classnames';
 import { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 export function AppLink(props : { to: string, className?: string, children: ReactNode }) {
   const { to, className, children } = props;

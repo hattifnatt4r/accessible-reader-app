@@ -5,7 +5,7 @@ import { Modal, ModalBody, ModalHeader } from './Modal';
 import { AppLink } from './AppLink';
 import { SvgIcon } from './Icon';
 import { PageButton } from './PageControls';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { UserInfoType } from '../consts/dataTypes';
 import './Nav.css';
 

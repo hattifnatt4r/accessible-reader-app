@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 import { getNarrateSupported } from '../utils/misc';
 import { ReaderParagraphType } from '../consts/dataTypes';
 import { Icon } from '../components/Icon';

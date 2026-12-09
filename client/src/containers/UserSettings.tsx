@@ -6,7 +6,7 @@ import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { post } from '../utils/query';
 import { getMediaUrl } from '../utils/offline';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 import { ImagePreview } from '../components/ImagePreview';
 
 export const UserSettings: React.FC = observer(() => {

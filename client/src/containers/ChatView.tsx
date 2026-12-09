@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 import { EntryType, ReaderFileType, UserInfoType } from '../consts/dataTypes';
 import { SelectionTypeType, getSplitParagraph } from './FileviewUtils';
 import { post } from '../utils/query';

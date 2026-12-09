@@ -4,7 +4,7 @@ import { FilesStore } from './FilesStore';
 import { FilesFile, FilesEdit, FilesAdd, ChatAdd } from './FilesMisc';
 import { NavBackButton, NavModal } from '../components/Nav';
 import { PageButton, PageControls } from '../components/PageControls';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { FilesSettings } from './FilesSettings';
 import './Files.css';
 

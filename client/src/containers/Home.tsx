@@ -1,6 +1,6 @@
 import React from 'react';
 import { observer } from 'mobx-react-lite';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { SvgIcon } from '../components/Icon';
 import { AppLink } from '../components/AppLink';
 import { Button } from '../components/Button';
