@@ -4,7 +4,7 @@ export function get() {
 
 }
 
-let getFetch = () => global.fetch;
+let getFetch = () => globalThis.fetch;
 
 export type PostDataType = {
   success: boolean,

@@ -19,7 +19,7 @@ Status: draft, 2026-12-04. Depends on the offline layer (IndexedDB cache + outbo
 
 ## Architecture
 
-- Capacitor wraps the existing CRA build (`client/build`). No rewrite; the React app stays a web app and keeps working in the browser.
+- Capacitor wraps the existing Vite build (`client/build`). No rewrite; the React app stays a web app and keeps working in the browser.
 - Platform code lives in `client/android/` (committed).
 - Native-only behaviour is behind a small platform check: `Capacitor.isNativePlatform()`. Browser behaviour stays unchanged.
 

@@ -8,9 +8,9 @@ const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement
 );
 if ('serviceWorker' in navigator) {
-  if (process.env.NODE_ENV === 'production') {
+  if (import.meta.env.PROD) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register(`${process.env.PUBLIC_URL}/service-worker.js`).catch(() => {});
+      navigator.serviceWorker.register(`${import.meta.env.BASE_URL}service-worker.js`).catch(() => {});
     });
   } else {
     navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));

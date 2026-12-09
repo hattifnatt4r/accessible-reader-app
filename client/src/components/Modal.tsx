@@ -33,7 +33,7 @@ export function ModalBody(props : { className?: string, children: React.ReactNod
   );
 }
 
-export function ModalHeader(props : { className?: string, children: React.ReactNode, toggle: () => void }) {
+export function ModalHeader(props : { className?: string, children?: React.ReactNode, toggle: () => void }) {
   const { className, children, toggle } = props;
   const cl = {
     'modal-header': 1,
