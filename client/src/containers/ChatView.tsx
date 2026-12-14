@@ -332,6 +332,13 @@ export const ChatView = observer(() => {
     }
   };
 
+  const handleEntryClick = (entry: EntryType) => {
+    if (entry.id !== selectedEntryId) return selectEntry(entry);
+    if (isSpeaking) narratePause();
+    else if (isPaused) narrateResume();
+    else selectEntry(entry);
+  };
+
   const changeSelection = (diff: number) => {
     if (!entries.length) return;
     const entryIdx = entries.findIndex(e => e.id === selectedEntryId);
@@ -420,13 +427,7 @@ export const ChatView = observer(() => {
             return (
               <div key={entry.id} className={'chatview__msg-wrap' + (isOwn ? ' chatview__msg-wrap_right' : ' chatview__msg-wrap_left')}>
                 {/* <div className="chatview__msg-time">{formatTime(entry.created_at)}</div> */}
-                <div className="chatview__msg-row">
-                  <div
-                    className={'chatview__circle' + (isSelected ? ' chatview__circle_selected' : '')}
-                    onClick={() => selectEntry(entry)}
-                  >
-                    <div className="chatview__circle-shape" />
-                  </div>
+                <div className="chatview__msg-row" onClick={() => handleEntryClick(entry)}>
                   {entry.id < 0 && <Icon name="schedule" className="chatview__queued-icon" />}
                   <div className={'chatview__msg' + (isOwn ? ' chatview__msg_own' : ' chatview__msg_other') + (isSelected ? ' chatview__msg_selected' : '')}>
                     {(() => {

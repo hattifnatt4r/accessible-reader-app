@@ -66,6 +66,7 @@
   font-size: var(--fontsize, 1rem);
   line-height: calc(var(--fontsize, 1rem) * 1.8);
   word-break: break-word;
+  cursor: pointer;
 }
 
 .chatview__msg_own {
@@ -78,24 +79,6 @@
   background-color: var(--color_b2);
   color: var(--color_f1);
   border-bottom-left-radius: 0.25rem;
-}
-
-.chatview__circle {
-  cursor: pointer;
-  padding: 0.3rem;
-  margin-top: 0.3rem;
-  flex-shrink: 0;
-  border-radius: 1rem;
-}
-.chatview__circle-shape {
-  width: 1.3rem;
-  height: 2.6rem;
-  border-radius: 1rem;
-  border: 2px solid var(--color_b2);
-}
-.chatview__circle_selected .chatview__circle-shape,
-.chatview__circle:hover .chatview__circle-shape {
-  border-color: var(--color_b1l);
 }
 
 .chatview__msg_selected {
