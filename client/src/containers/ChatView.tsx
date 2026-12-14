@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useParams } from 'react-router';
 import { EntryType, ReaderFileType, UserInfoType } from '../consts/dataTypes';
-import { SelectionTypeType, getSplitParagraph } from './FileviewUtils';
 import { post } from '../utils/query';
 import fixWebmDuration from 'fix-webm-duration';
 import { speakAll } from '../utils/narrate';
@@ -25,12 +24,6 @@ export const ChatView = observer(() => {
   const [entries, setEntries] = useState<EntryType[]>([]);
   const [message, setMessage] = useState('');
   const [selectedEntryId, setSelectedEntryId] = useState<number | null>(null);
-  const [selectionType, setSelectionType] = useState<SelectionTypeType>(() =>
-    (localStorage.getItem('readerSelectionType') as SelectionTypeType) || 's'
-  );
-  const [sentences, setSentences] = useState<string[][]>([]);
-  const [sID, setSID] = useState(0);
-  const [wID, setWID] = useState(0);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [showRecordingModal, setShowRecordingModal] = useState(false);
@@ -300,34 +293,18 @@ export const ChatView = observer(() => {
     }
   };
 
-  const narrateAt = (entry: EntryType, split: string[][], si: number, wi: number) => {
+  const narrateAt = (entry: EntryType) => {
     if (!narrateSupported) return;
     setIsSpeaking(true);
     setIsPaused(false);
-    const onEnd = () => { setIsSpeaking(false); setIsPaused(false); };
-    if (selectionType === 'p') {
-      speakAll(entry.content.split('.').filter(Boolean), onEnd);
-    } else if (selectionType === 's') {
-      speakAll([split[si]?.join(' ') || ''], onEnd);
-    } else {
-      speakAll([split[si]?.[wi] || ''], onEnd);
-    }
+    speakAll(entry.content.split('.').filter(Boolean), () => { setIsSpeaking(false); setIsPaused(false); });
   };
 
-  const selectEntry = (entry: EntryType, si = 0, wi = 0) => {
-    if (getAudioKey(entry.content)) {
-      setSelectedEntryId(entry.id);
-      setSentences([]);
-      return;
-    }
-    const p = { id: entry.id, content: entry.content, type: '' };
-    const split = getSplitParagraph(p);
-    setSentences(split);
-    setSID(si);
-    setWID(wi);
+  const selectEntry = (entry: EntryType) => {
     setSelectedEntryId(entry.id);
+    if (getAudioKey(entry.content)) return;
     if (appStore.userSettings.readerNarrateSelection !== 0) {
-      narrateAt(entry, split, si, wi);
+      narrateAt(entry);
     }
   };
 
@@ -357,62 +334,12 @@ export const ChatView = observer(() => {
 
   const changeSelection = (diff: number) => {
     if (!entries.length) return;
-    const currentEntry = entries.find(e => e.id === selectedEntryId);
     const entryIdx = entries.findIndex(e => e.id === selectedEntryId);
-
-    if (selectionType === 's' && currentEntry) {
-      const newSID = sID + diff;
-      if (newSID >= 0 && newSID < sentences.length) {
-        setSID(newSID);
-        setWID(0);
-        narrateAt(currentEntry, sentences, newSID, 0);
-        return;
-      }
-    }
-
-    if (selectionType === 'w' && currentEntry) {
-      const newWID = wID + diff;
-      if (newWID >= 0 && newWID < (sentences[sID]?.length || 0)) {
-        setWID(newWID);
-        narrateAt(currentEntry, sentences, sID, newWID);
-        return;
-      }
-      const newSID = sID + diff;
-      if (newSID >= 0 && newSID < sentences.length) {
-        const targetWID = diff > 0 ? 0 : (sentences[newSID]?.length - 1) || 0;
-        setSID(newSID);
-        setWID(targetWID);
-        narrateAt(currentEntry, sentences, newSID, targetWID);
-        return;
-      }
-    }
-
-    // advance to next/prev entry
     const nextIdx = entryIdx === -1
       ? (diff > 0 ? 0 : entries.length - 1)
       : Math.min(Math.max(0, entryIdx + diff), entries.length - 1);
     if (nextIdx === entryIdx) return;
-    const nextEntry = entries[nextIdx];
-    const split = getSplitParagraph({ id: nextEntry.id, content: nextEntry.content, type: '' });
-    const targetSID = diff > 0 ? 0 : split.length - 1;
-    const targetWID = diff > 0 ? 0 : (split[targetSID]?.length - 1) || 0;
-    selectEntry(nextEntry, targetSID, targetWID);
-  };
-
-  const cycleSelectionType = () => {
-    const next: SelectionTypeType = selectionType === 'w' ? 's' : selectionType === 's' ? 'p' : 'w';
-    setSelectionType(next);
-    localStorage.setItem('readerSelectionType', next);
-
-    const currentEntry = entries.find(e => e.id === selectedEntryId);
-    if (!currentEntry) return;
-
-    // w → s: stay at same sentence, reset word
-    // s → p: stay at same entry
-    // p → w: stay at same entry, first sentence first word
-    const targetWID = next === 'w' ? 0 : wID;
-    setWID(targetWID);
-    narrateAt(currentEntry, sentences, sID, targetWID);
+    selectEntry(entries[nextIdx]);
   };
 
   const handleSend = async () => {
@@ -430,15 +357,7 @@ export const ChatView = observer(() => {
     await Promise.all([req, new Promise((resolve) => setTimeout(resolve, 500))]);
     clearDraft();
     setShowEditor(false);
-    const loaded = await loadData();
-    if (editingEntry && editingEntry.id === selectedEntryId) {
-      const fresh = loaded.find(e => e.id === editingEntry.id);
-      if (fresh) {
-        setSentences(getSplitParagraph({ id: fresh.id, content: fresh.content, type: '' }));
-        setSID(0);
-        setWID(0);
-      }
-    }
+    await loadData();
     setEditingEntry(null);
   };
 
@@ -491,7 +410,6 @@ export const ChatView = observer(() => {
           onClick={(e) => {
             if (!(e.target as HTMLElement).closest('.chatview__msg-row')) {
               setSelectedEntryId(null);
-              setSentences([]);
             }
           }}
         >
@@ -510,7 +428,7 @@ export const ChatView = observer(() => {
                     <div className="chatview__circle-shape" />
                   </div>
                   {entry.id < 0 && <Icon name="schedule" className="chatview__queued-icon" />}
-                  <div className={'chatview__msg' + (isOwn ? ' chatview__msg_own' : ' chatview__msg_other') + (isSelected && selectionType === 'p' ? ' chatview__msg_selected' : '')}>
+                  <div className={'chatview__msg' + (isOwn ? ' chatview__msg_own' : ' chatview__msg_other') + (isSelected ? ' chatview__msg_selected' : '')}>
                     {(() => {
                       const audioKey = getAudioKey(entry.content);
                       if (audioKey) {
@@ -524,18 +442,7 @@ export const ChatView = observer(() => {
                         if (!url) return <span className="chatview__audio-loading">...</span>;
                         return <img src={url} alt="" className="chatview__image" />;
                       }
-                      return isSelected && selectionType !== 'p'
-                        ? sentences.map((words, si) => (
-                            <span key={si} className={'chatview__sentence' + (si === sID && selectionType === 's' ? ' chatview__sentence_selected' : '')}>
-                              {selectionType === 'w'
-                                ? words.map((word, wi) => (
-                                    <span key={wi} className={'chatview__word' + (si === sID && wi === wID ? ' chatview__word_selected' : '')}>{word} </span>
-                                  ))
-                                : words.join(' ')}
-                              {' '}
-                            </span>
-                          ))
-                        : entry.content;
+                      return entry.content;
                     })()}
                   </div>
                 </div>
@@ -638,18 +545,7 @@ export const ChatView = observer(() => {
 
         {/* isSpeaking && <PageButton onClick={narratePause} iconSvgname="pause" /> */}
 
-        <PageButton onClick={cycleSelectionType} className="fview__btn-select">
-          <div className="icon-mask page-button__svg">
-            <div className="fview__btn-select__text">
-              Select <br />
-              <div>
-                {selectionType === 'w' && <>&bull;</>}
-                {selectionType === 's' && <>&bull; &bull;</>}
-                {selectionType === 'p' && <>&bull; &bull; &bull;</>}
-              </div>
-            </div>
-          </div>
-        </PageButton>
+        <PageButton empty />
         <PageButton iconSvgname="arrow-back" onClick={() => changeSelection(-1)} />
         <PageButton iconSvgname="arrow-forward" onClick={() => changeSelection(1)} />
 

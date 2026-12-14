@@ -26,7 +26,7 @@ Status: draft, 2026-12-04. Depends on the offline layer (IndexedDB cache + outbo
 ### Origin and cookies
 
 - `capacitor.config.ts`: `server.hostname = 'app.eazyreadapp.com'`, `server.androidScheme = 'https'`. The WebView origin becomes `https://app.eazyreadapp.com`, which is same-site with `api.eazyreadapp.com`, so the session cookie (`SameSite=None; Secure`) is not treated as third-party.
-- Server: add `https://app.eazyreadapp.com` to the CORS `origins` in `app.py:12`.
+- Server: add `https://app.eazyreadapp.com` to the CORS `origins` in `app.py`.
 - **Never change `hostname` or `androidScheme` after the first release.** IndexedDB and localStorage are keyed by origin; changing it loses all offline data and settings on the device.
 - `BrowserRouter` stays. Verify that deep paths reload correctly (Capacitor serves `index.html` for unknown paths); fall back to `HashRouter` in the native build only if it doesn't.
 
@@ -38,16 +38,16 @@ Android WebView does not implement `speechSynthesis`, so narration breaks withou
 
 - Plugin: `@capacitor-community/text-to-speech`.
 - `src/utils/narrate.ts` becomes the single narration entry point with two backends: web (`speechSynthesis`) and native (plugin). Callers don't change.
-- Replace direct `speechSynthesis.pause()`/`resume()` calls in `FileviewStore.ts:192`, `:201` and `ChatView.tsx:334`, `:341` with narrate functions.
+- Replace direct `speechSynthesis.pause()`/`resume()` calls in `narratePause`/`narrateResume` (both in `FileviewStore.ts` and in `ChatView.tsx`) with narrate functions.
 - Android TTS has no pause. Emulate it: pause = stop and remember the current sentence (the stores already track `pID`/`sID`); resume = speak again from that sentence.
 - `speakAll` queues several utterances. The plugin flushes on each `speak`, so speak them sequentially (await each) and support cancel between them.
 - Voice choice: prefer installed voices for the detected language; never choose a network voice. Map `globalNarrateRate`/`globalVolume` to the plugin's `rate`/`volume` and check that 100% sounds the same as in Chrome.
-- `getNarrateSupported()` (`utils/misc.ts:18`) returns true on native.
+- `getNarrateSupported()` (`utils/misc.ts`) returns true on native.
 
 ### Microphone and camera
 
-- Audio messages use `getUserMedia` + `MediaRecorder` (`ChatView.tsx:223`). Declare `RECORD_AUDIO` in `AndroidManifest.xml`; Capacitor's WebChromeClient forwards the permission request.
-- File inputs (`FilesMisc.tsx:250`, `ChatView.tsx:519`, `UserSettings.tsx:100`) work through Capacitor's file chooser. Add `CAMERA` only if photo capture is wanted.
+- Audio messages use `getUserMedia` + `MediaRecorder` (`openRecordingModal` in `ChatView.tsx`). Declare `RECORD_AUDIO` in `AndroidManifest.xml`; Capacitor's WebChromeClient forwards the permission request.
+- File inputs (`handleFileChange` in `FilesMisc.tsx`, `handleImageChange` in `ChatView.tsx` and `UserSettings.tsx`) work through Capacitor's file chooser. Add `CAMERA` only if photo capture is wanted.
 - Verify that recorded `webm` audio still plays on the web side.
 
 ### Android back button

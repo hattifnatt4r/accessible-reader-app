@@ -102,16 +102,6 @@
   background-color: rgb(166, 204, 107, 0.4);
 }
 
-.chatview__sentence_selected {
-  background-color: rgb(166, 204, 107, 0.6);
-  border-radius: 2px;
-}
-
-.chatview__word_selected {
-  background-color: rgb(166, 204, 107, 0.8);
-  border-radius: 2px;
-}
-
 .chatview__input-bar {
   position: fixed;
   left: 0;
