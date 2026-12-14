@@ -35,9 +35,10 @@ export const ChatView = observer(() => {
   const [editingEntry, setEditingEntry] = useState<EntryType | null>(null);
   const [showTextInput, setShowTextInput] = useState(false);
   const draftKey = `chatDraft:${fileID}`;
-  const [draft, setDraft] = useState<{ text: string, entryId: number | null } | null>(() => {
+  const [draft, setDraft] = useState<string | null>(() => {
     try {
-      return JSON.parse(localStorage.getItem(draftKey) || 'null');
+      const stored = JSON.parse(localStorage.getItem(draftKey) || 'null');
+      return stored && !stored.entryId ? stored.text : null;
     } catch {
       return null;
     }
@@ -362,19 +363,17 @@ export const ChatView = observer(() => {
       ? post('entry_upd', { id: editingEntry.id, file_id: editingEntry.file_id, content: text.trim() })
       : post('entry_add', { file_id: Number(fileID), content: text.trim() });
     await Promise.all([req, new Promise((resolve) => setTimeout(resolve, 500))]);
-    clearDraft();
+    if (!editingEntry) clearDraft();
     setShowEditor(false);
     await loadData();
     setEditingEntry(null);
   };
 
   const saveDraft = (text: string) => {
-    if (!showEditor) return;
-    const unchanged = editingEntry ? text === editingEntry.content : !text.trim();
-    const next = unchanged ? null : { text, entryId: editingEntry?.id ?? null };
-    setDraft(next);
-    if (next) localStorage.setItem(draftKey, JSON.stringify(next));
-    else localStorage.removeItem(draftKey);
+    if (!showEditor || editingEntry) return;
+    if (!text.trim()) return clearDraft();
+    setDraft(text);
+    localStorage.setItem(draftKey, JSON.stringify({ text }));
   };
 
   const clearDraft = () => {
@@ -382,12 +381,12 @@ export const ChatView = observer(() => {
     localStorage.removeItem(draftKey);
   };
 
+  const openDraft = () => {
+    setEditingEntry(null);
+    setShowEditor(true);
+  };
+
   const openEditor = () => {
-    if (draft) {
-      setEditingEntry(draft.entryId ? entries.find(e => e.id === draft.entryId) || null : null);
-      setShowEditor(true);
-      return;
-    }
     const selected = entries.find(e => e.id === selectedEntryId);
     const canEdit = selected && selected.person_id === currentUserId && !getAudioKey(selected.content) && !getImageKey(selected.content);
     setEditingEntry(canEdit ? selected : null);
@@ -452,10 +451,10 @@ export const ChatView = observer(() => {
           })}
           {draft && !showEditor && (
             <div className="chatview__msg-wrap chatview__msg-wrap_right">
-              <div className="chatview__msg-row" onClick={openEditor}>
+              <div className="chatview__msg-row" onClick={openDraft}>
                 <Icon name="send" className="chatview__queued-icon" />
                 <div className="chatview__msg chatview__msg_draft">
-                  {draft.text}
+                  {draft}
                 </div>
               </div>
             </div>
@@ -561,7 +560,7 @@ export const ChatView = observer(() => {
       <Editor
         open={showEditor}
         text={editingEntry ? editingEntry.content : ''}
-        draft={draft?.text}
+        draft={editingEntry ? undefined : draft ?? undefined}
         onChange={saveDraft}
         toggle={() => { setShowEditor(false); setEditingEntry(null); }}
         save={handleEditorSend}

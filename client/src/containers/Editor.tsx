@@ -307,7 +307,7 @@ export const Editor = observer((props: { open: boolean, text: string, draft?: st
     setSaving(true);
     try {
       await save(textvalue);
-      if (isChat) {
+      if (isChat && !text) {
         setTextvalue('');
         setCursor(0);
       }
