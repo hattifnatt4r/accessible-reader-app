@@ -13,6 +13,7 @@ import { ImagePreview } from '../components/ImagePreview';
 import { NavBackButton, NavChatPerson, NavModal } from '../components/Nav';
 import { PageButton, PageControls } from '../components/PageControls';
 import { FileviewSettings } from './FileviewSettings';
+import { ChatMessageOptions } from './ChatMessageOptions';
 import { Editor } from './Editor';
 import './ChatView.css';
 
@@ -406,6 +407,8 @@ export const ChatView = observer(() => {
     return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
 
+  const selectedContent = entries.find(e => e.id === selectedEntryId)?.content || '';
+  const selectedText = getAudioKey(selectedContent) || getImageKey(selectedContent) ? '' : selectedContent;
 
   return (
     <div className={'chatview page-w-controls fview_' + (appStore.userSettings.readerFontSize || '100')}>
@@ -545,7 +548,7 @@ export const ChatView = observer(() => {
 
         {/* isSpeaking && <PageButton onClick={narratePause} iconSvgname="pause" /> */}
 
-        <PageButton empty />
+        <ChatMessageOptions text={selectedText} />
         <PageButton iconSvgname="arrow-back" onClick={() => changeSelection(-1)} />
         <PageButton iconSvgname="arrow-forward" onClick={() => changeSelection(1)} />
 
