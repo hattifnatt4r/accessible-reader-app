@@ -2,9 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
 import { Icon } from '../components/Icon';
+import { Modal, ModalBody, ModalHeader } from '../components/Modal';
 import { EditorSettings } from './EditorSettings';
 import { clickWithDelay, getTextAroundCursor } from './EditorUtils';
 import { speakAll } from '../utils/narrate';
+import '../components/FormButton.css';
 import './Editor.css';
 
 type CharType = { id: string, val: string, label: string };
@@ -120,6 +122,10 @@ const layouts : LayoutType[] = [
 
 const handleClickWithDelay = clickWithDelay();
 
+const CONFIRM_EXIT_TITLE = 'Are you sure?';
+const CONFIRM_EXIT_TEXT = 'Click Send to save the edits';
+const CONFIRM_EXIT_GUARD_MS = 500;
+
 export const Editor = observer((props: { open: boolean, text: string, draft?: string, onChange?: (text: string) => void, toggle: () => void, save: (textEdited: string) => void | Promise<void>, readonly?: boolean, isChat?: boolean }) => {
   const { open, text, draft, onChange, toggle, save, readonly, isChat } = props;
   const [textvalue, setTextvalue] = useState<string>('');
@@ -127,6 +133,8 @@ export const Editor = observer((props: { open: boolean, text: string, draft?: st
   const [mode, setMode] = useState<string>('m1');
   const [typeFlash, setTypeFlash] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
+  const [confirmExit, setConfirmExit] = useState<boolean>(false);
+  const confirmOpenedAt = useRef<number>(0);
   const flashTimer = useRef<number | undefined>(undefined);
   const tapDownPos = useRef<{ x: number, y: number } | null>(null);
   const appStore = window.app;
@@ -315,6 +323,18 @@ export const Editor = observer((props: { open: boolean, text: string, draft?: st
       setSaving(false);
     }
   }
+  function handleExit() {
+    const hasUnsavedEdits = isChat && text && textvalue !== text;
+    if (!hasUnsavedEdits || saving) return toggle();
+    confirmOpenedAt.current = Date.now();
+    setConfirmExit(true);
+  }
+  function closeConfirm(action?: () => void, label?: string) {
+    if (Date.now() - confirmOpenedAt.current < CONFIRM_EXIT_GUARD_MS) return;
+    setConfirmExit(false);
+    if (label && appStore.userSettings.globalNarrateButtonclick !== '0') speakAll([label]);
+    action?.();
+  }
   function handleReset() {
     setTextvalue(text);
     setCursor(0);
@@ -335,10 +355,11 @@ export const Editor = observer((props: { open: boolean, text: string, draft?: st
     });
   }
 
-  const keyHandlersRef = useRef({ handleErase, handleNext, handlePrev });
-  keyHandlersRef.current = { handleErase, handleNext, handlePrev };
+  const keyHandlersRef = useRef({ handleErase, handleNext, handlePrev, confirmExit });
+  keyHandlersRef.current = { handleErase, handleNext, handlePrev, confirmExit };
 
   function onKeydown(event: KeyboardEvent) {
+    if (keyHandlersRef.current.confirmExit) return;
     handleClickWithDelay(() => {
       const key = event.key;
 
@@ -404,7 +425,7 @@ export const Editor = observer((props: { open: boolean, text: string, draft?: st
     { id: 'erase', comp: <div {...tapProps(handleErase)} className={classNames(clButton('erase', true))} id="fedit-erase" key="erase"><div className="fedit__btn-wrap"><Icon name="backspace" /></div></div> },
     { id: 'reset', comp: <div {...tapProps(handleReset)} className={classNames(clButton('reset', true))} key="reset"><div className="fedit__btn-wrap"><Icon name="refresh" /></div></div> },
     { id: 'save', comp: <div {...tapProps(handleSave)} className={classNames(clButton('save', true))} key="save"><div className="fedit__btn-wrap">{saving ? '...' : <Icon name={isChat ? 'send' : 'save'} />}</div></div> },
-    { id: 'exit', comp: <div {...tapProps(toggle)} className={classNames(clButton('exit', true))} key="exit"><div className="fedit__btn-wrap"><Icon name="close" /></div></div> },
+    { id: 'exit', comp: <div {...tapProps(handleExit)} className={classNames(clButton('exit', true))} key="exit"><div className="fedit__btn-wrap"><Icon name="close" /></div></div> },
     { id: 'read', comp: <div {...tapProps(handleRead)} className={classNames(clButton('read', true))} key="read"><div className="fedit__btn-wrap"><Icon name="campaign" /></div></div> },
     { id: 'readword', comp: <div {...tapProps(handleReadWord)} className={classNames(clButton('readword', true))} key="readword"><div className="fedit__btn-wrap"><Icon name="campaign" /></div></div> },
     { id: 'more', comp: <div {...tapProps(handleToggleMode)} className={classNames(clButton('toggleview', true))} key="toggleview"><div className="fedit__btn-wrap">...</div></div> },
@@ -481,6 +502,24 @@ export const Editor = observer((props: { open: boolean, text: string, draft?: st
             return btn?.comp;
         })}
       </div>
+
+      <Modal isOpen={confirmExit} toggle={() => closeConfirm()}>
+        <ModalHeader toggle={() => closeConfirm()}>
+          {CONFIRM_EXIT_TITLE}
+        </ModalHeader>
+        <ModalBody>
+          <div className="form-group">
+            <div className="form-group__title">
+              <div className="form-group__narrate" onClick={() => speakAll([CONFIRM_EXIT_TITLE, CONFIRM_EXIT_TEXT])}><Icon name="campaign" /></div>
+              {CONFIRM_EXIT_TEXT}
+            </div>
+            <div className="form-group__options">
+              <div className="form-button form-button_selected" {...tapProps(() => closeConfirm(handleSave, 'Send'))}>Send</div>
+              <div className="form-button" {...tapProps(() => closeConfirm(toggle, 'Exit without saving'))}>Exit without saving</div>
+            </div>
+          </div>
+        </ModalBody>
+      </Modal>
     </div>
   );
 });
