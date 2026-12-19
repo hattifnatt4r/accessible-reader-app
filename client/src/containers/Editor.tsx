@@ -6,6 +6,7 @@ import { Modal, ModalBody, ModalHeader } from '../components/Modal';
 import { EditorSettings } from './EditorSettings';
 import { clickWithDelay, getTextAroundCursor } from './EditorUtils';
 import { speakAll } from '../utils/narrate';
+import { getLang, t } from '../utils/i18n';
 import '../components/FormButton.css';
 import './Editor.css';
 
@@ -124,6 +125,7 @@ const handleClickWithDelay = clickWithDelay();
 
 const CONFIRM_EXIT_TITLE = 'Are you sure?';
 const CONFIRM_EXIT_TEXT = 'Click Send to save the edits';
+const EXIT_WITHOUT_SAVING = 'Exit without saving';
 const CONFIRM_EXIT_GUARD_MS = 500;
 
 export const Editor = observer((props: { open: boolean, text: string, draft?: string, onChange?: (text: string) => void, toggle: () => void, save: (textEdited: string) => void | Promise<void>, readonly?: boolean, isChat?: boolean }) => {
@@ -332,7 +334,7 @@ export const Editor = observer((props: { open: boolean, text: string, draft?: st
   function closeConfirm(action?: () => void, label?: string) {
     if (Date.now() - confirmOpenedAt.current < CONFIRM_EXIT_GUARD_MS) return;
     setConfirmExit(false);
-    if (label && appStore.userSettings.globalNarrateButtonclick !== '0') speakAll([label]);
+    if (label && appStore.userSettings.globalNarrateButtonclick !== '0') speakAll([t(label)], undefined, getLang());
     action?.();
   }
   function handleReset() {
@@ -505,17 +507,29 @@ export const Editor = observer((props: { open: boolean, text: string, draft?: st
 
       <Modal isOpen={confirmExit} toggle={() => closeConfirm()}>
         <ModalHeader toggle={() => closeConfirm()}>
-          {CONFIRM_EXIT_TITLE}
+          {t(CONFIRM_EXIT_TITLE)}
         </ModalHeader>
         <ModalBody>
           <div className="form-group">
             <div className="form-group__title">
-              <div className="form-group__narrate" onClick={() => speakAll([CONFIRM_EXIT_TITLE, CONFIRM_EXIT_TEXT])}><Icon name="campaign" /></div>
-              {CONFIRM_EXIT_TEXT}
+              <div className="form-group__narrate" onClick={() => speakAll([t(CONFIRM_EXIT_TITLE), t(CONFIRM_EXIT_TEXT)], undefined, getLang())}><Icon name="campaign" /></div>
+              {t(CONFIRM_EXIT_TEXT)}
             </div>
             <div className="form-group__options">
-              <div className="form-button form-button_selected" {...tapProps(() => closeConfirm(handleSave, 'Send'))}>Send</div>
-              <div className="form-button" {...tapProps(() => closeConfirm(toggle, 'Exit without saving'))}>Exit without saving</div>
+              <div className="form-button form-button_selected" {...tapProps(() => closeConfirm(handleSave, 'Send'))}>
+                <Icon name="send" className="fedit__confirm-icon" />{t('Send')}
+              </div>
+            </div>
+          </div>
+          <div className="form-group">
+            <div className="form-group__title">
+              <div className="form-group__narrate" onClick={() => speakAll([t(EXIT_WITHOUT_SAVING)], undefined, getLang())}><Icon name="campaign" /></div>
+              {t(EXIT_WITHOUT_SAVING)}
+            </div>
+            <div className="form-group__options">
+              <div className="form-button form-button_danger" {...tapProps(() => closeConfirm(toggle, 'Exit'))}>
+                <Icon name="close" className="fedit__confirm-icon" />{t('Exit')}
+              </div>
             </div>
           </div>
         </ModalBody>

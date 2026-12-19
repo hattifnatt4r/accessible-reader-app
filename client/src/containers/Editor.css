@@ -248,3 +248,8 @@
 .fedit__btn_lang {
   font-size: calc(var(--btn-fs) * 0.6);
 }
+
+.fedit__confirm-icon {
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}

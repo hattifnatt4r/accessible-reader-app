@@ -6,6 +6,7 @@ import { FormFieldOptions } from '../components/FormButton';
 import { getNarrateSupported } from '../utils/misc';
 import { Button } from '../components/Button';
 import { AppUpdate } from '../components/AppUpdate';
+import { t } from '../utils/i18n';
 
 
 export const FileviewSettings = observer((props: { viewerMode: string, onModeChange: (val: string) => void, canEdit: boolean }) => {
@@ -29,7 +30,7 @@ export const FileviewSettings = observer((props: { viewerMode: string, onModeCha
 
       <Modal isOpen={open} toggle={toggle}>
         <ModalHeader toggle={toggle}>
-          Viewer settings
+          {t('Viewer settings')}
         </ModalHeader>
         <ModalBody>
           <AppUpdate />
@@ -79,10 +80,10 @@ export const FileviewSettings = observer((props: { viewerMode: string, onModeCha
             ]}
           />
           <div style={{ marginTop: '-1.5rem', marginBottom: '3rem' }}>
-            {!getNarrateSupported() && <div className="note_error">Narrate feature is not supported in your browser.</div>} 
+            {!getNarrateSupported() && <div className="note_error">{t('Narrate feature is not supported in your browser.')}</div>} 
           </div>
 
-          {canEdit && (<Button linkButton onClick={() => { onModeChange('edit'); toggle(); }} style={{ marginTop: '3rem' }}>Edit inline</Button>)}
+          {canEdit && (<Button linkButton onClick={() => { onModeChange('edit'); toggle(); }} style={{ marginTop: '3rem' }}>{t('Edit inline')}</Button>)}
         </ModalBody>
       </Modal>
     </>

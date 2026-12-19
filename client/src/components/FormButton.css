@@ -45,6 +45,10 @@
 
   background-color: var(--color_b2);
 }
+.form-button_danger {
+  background-color: var(--color_b6);
+  border-color: rgba(160, 50, 40, 0.2);
+}
 
 
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import classNames from 'classnames';
-import { speakAll } from '../utils/narrate';
+import { speakLabels, t } from '../utils/i18n';
 import { Icon } from './Icon';
 import { Editor } from '../containers/Editor';
 import './FormButton.css';
@@ -22,24 +22,24 @@ export function FormFieldOptions(props : { className?: string, title?: string, f
     onChange(name, val);
 
     if (window.app.userSettings.globalNarrateButtonclick !== '0') {
-      speakAll([label || val]);
+      speakLabels([label || val]);
     }
   }
 
   function onNarrateClick() {
-    speakAll([title || '']);
+    speakLabels([title || '']);
   }
 
   return (
     <div className={classNames(cl)}>
       <div className="form-group__title">
         <div className="form-group__narrate" onClick={onNarrateClick}><Icon name="campaign" /></div>
-        {title}
+        {t(title || '')}
       </div>
       <div className="form-group__options">
         {options.map((opt, ii) => (
           <div className={classNames(clButton(opt.v))} onClick={() => onClick(opt.v, opt.l)} key={opt.v}>
-            {opt.l}
+            {t(opt.l)}
           </div>
         ))}
       </div>
@@ -97,7 +97,7 @@ export function FormField(props: {
           open={!!editing}
           text={form[name]}
           toggle={() => setEditing(false)}
-          save={(t) => { onChange(name, t); setEditing(false); }}
+          save={(text) => { onChange(name, text); setEditing(false); }}
         />
       )}
     </div>
