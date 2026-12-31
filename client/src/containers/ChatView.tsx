@@ -548,7 +548,7 @@ export const ChatView = observer(() => {
 
         {/* isSpeaking && <PageButton onClick={narratePause} iconSvgname="pause" /> */}
 
-        <ChatMessageOptions text={selectedText} />
+        <ChatMessageOptions text={selectedText} draft={draft} />
         <PageButton iconSvgname="arrow-back" onClick={() => changeSelection(-1)} />
         <PageButton iconSvgname="arrow-forward" onClick={() => changeSelection(1)} />
 

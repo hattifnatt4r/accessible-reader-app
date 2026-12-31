@@ -7,21 +7,12 @@ import { speakAll } from '../utils/narrate';
 import { getLang, t } from '../utils/i18n';
 import '../components/FormButton.css';
 
-const COPY_TITLE = 'Copy to clipboard';
-
-export const ChatMessageOptions = observer((props: { text: string }) => {
-  const { text } = props;
-  const [open, setOpen] = useState(false);
+const CopyOption = observer(({ title, text }: { title: string; text: string }) => {
   const [copyLabel, setCopyLabel] = useState('Copy');
-
-  function toggle() {
-    setOpen(!open);
-    setCopyLabel('Copy');
-  }
 
   async function onCopy() {
     if (window.app.userSettings.globalNarrateButtonclick !== '0') {
-      speakAll([t('Copy')], undefined, getLang());
+      speakAll([t(title)], undefined, getLang());
     }
     try {
       await navigator.clipboard.writeText(text);
@@ -32,23 +23,45 @@ export const ChatMessageOptions = observer((props: { text: string }) => {
   }
 
   return (
+    <div className="form-group">
+      <div className="form-group__title">
+        <div className="form-group__narrate" onClick={() => speakAll([t(title)], undefined, getLang())}><Icon name="campaign" /></div>
+        {t(title)}
+      </div>
+      <div className="form-group__options">
+        <button
+          type="button"
+          className="form-button"
+          onClick={onCopy}
+          aria-live="polite"
+          aria-label={copyLabel === 'Copy' ? t(title) : `${t(title)}. ${t(copyLabel)}`}
+        >
+          {t(copyLabel)}
+        </button>
+      </div>
+    </div>
+  );
+});
+
+export const ChatMessageOptions = observer((props: { text: string; draft: string | null }) => {
+  const { text, draft } = props;
+  const [open, setOpen] = useState(false);
+
+  function toggle() {
+    setOpen(!open);
+  }
+
+  return (
     <>
-      <PageButton onClick={toggle} iconSvgname="menu-dots" disabled={!text} />
+      <PageButton onClick={toggle} iconSvgname="menu-dots" disabled={!text && !draft} />
 
       <Modal isOpen={open} toggle={toggle}>
         <ModalHeader toggle={toggle}>
           {t('Message options')}
         </ModalHeader>
         <ModalBody>
-          <div className="form-group">
-            <div className="form-group__title">
-              <div className="form-group__narrate" onClick={() => speakAll([t(COPY_TITLE)], undefined, getLang())}><Icon name="campaign" /></div>
-              {t(COPY_TITLE)}
-            </div>
-            <div className="form-group__options">
-              <div className="form-button" onClick={onCopy}>{t(copyLabel)}</div>
-            </div>
-          </div>
+          {text && <CopyOption title="Copy to clipboard" text={text} />}
+          {draft && <CopyOption title="Copy draft" text={draft} />}
         </ModalBody>
       </Modal>
     </>

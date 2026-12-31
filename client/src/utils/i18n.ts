@@ -3,6 +3,7 @@ import { speakAll } from './narrate';
 const ru: Record<string, string> = {
   'Message options': 'Действия с сообщением',
   'Copy to clipboard': 'Скопировать сообщение',
+  'Copy draft': 'Скопировать черновик',
   'Copy': 'Копировать',
   'Copied': 'Скопировано',
   'Copy failed': 'Не удалось скопировать',
